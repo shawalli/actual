@@ -14,6 +14,8 @@ import { logger } from '#platform/server/log';
 import * as sqlite from '#platform/server/sqlite';
 import * as prefs from '#server/prefs';
 
+import { ensureForkSchema, removeLegacyForkMigrations } from './fork-schema'; // fork: #25
+
 let MIGRATIONS_DIR = fs.migrationsPath;
 
 const javascriptMigrations = {
@@ -176,6 +178,7 @@ function checkDatabaseValidity(
 }
 
 export async function migrate(db: Database): Promise<string[]> {
+  removeLegacyForkMigrations(db); // fork: #25
   await patchBadMigrations(db);
   const appliedIds = await getAppliedMigrations(db);
   const available = await getMigrationList(MIGRATIONS_DIR);
@@ -187,6 +190,7 @@ export async function migrate(db: Database): Promise<string[]> {
   for (const migration of pending) {
     await applyMigration(db, migration, MIGRATIONS_DIR);
   }
+  ensureForkSchema(db); // fork: #25
 
   return pending;
 }

@@ -3,6 +3,7 @@ import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import * as peopleDb from '#server/db/people';
 import {
+  ALREADY_A_FAMILY,
   app,
   DUPLICATE_HANDLE,
   INVALID_HANDLE,
@@ -630,6 +631,201 @@ describe('people app', () => {
       expect(await activeMembers()).toEqual([
         { family_id: family.id, person_id: jane.id },
       ]);
+    });
+  });
+  describe('handles with periods', () => {
+    it('creates and renames them like any other handle', async () => {
+      const { id } = await handlers['people-create']({
+        firstName: 'Joe',
+        lastName: 'Smith',
+        handle: '@J.Smith',
+      });
+      const transaction = await insertTransaction('with @j.smith. and @j');
+
+      await handlers['people-rename']({ id, handle: 'joe.s' });
+
+      expect(await getNotes(transaction)).toBe('with @joe.s. and @j');
+      await expect(
+        handlers['people-create']({ handle: 'JOE.S' }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+      await expect(
+        handlers['people-create']({ handle: 'joe..s' }),
+      ).rejects.toThrow(INVALID_HANDLE);
+    });
+
+    it('are discovered from notes', async () => {
+      await insertTransaction('paid by @joe.jane-smith.');
+
+      expect(await handlers['people-discover']()).toEqual([
+        expect.objectContaining({
+          handle: 'joe.jane-smith',
+          firstName: 'Joe',
+          lastName: 'Jane Smith',
+        }),
+      ]);
+    });
+  });
+
+  describe('families with the same name', () => {
+    it('needs a custom handle for the second family', async () => {
+      await handlers['people-create']({ kind: 'family', lastName: 'Smith' });
+
+      await expect(
+        handlers['people-create']({ kind: 'family', lastName: 'Smith' }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+
+      const second = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        handle: 'smiths-joe-jane',
+      });
+      expect(second).toEqual(
+        expect.objectContaining({
+          handle: 'smiths-joe-jane',
+          handleCustom: true,
+        }),
+      );
+    });
+  });
+
+  describe('people-convert-to-family', () => {
+    it('turns a couple into a family with new members', async () => {
+      const couple = await handlers['people-create']({
+        handle: 'joejanesmith',
+      });
+      const extended = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith Clan',
+        memberIds: [couple.id],
+      });
+      const transaction = await insertTransaction('dinner @joejanesmith');
+
+      const family = await handlers['people-convert-to-family']({
+        id: couple.id,
+        lastName: 'Smith',
+        members: [
+          { firstName: 'Joe' },
+          { firstName: 'Jane', lastName: 'Doe', handle: '@jane.d' },
+        ],
+      });
+
+      expect(family).toEqual(
+        expect.objectContaining({
+          id: couple.id,
+          kind: 'family',
+          handle: 'joejanesmith',
+          lastName: 'Smith',
+          handleCustom: true,
+        }),
+      );
+      expect(await getNotes(transaction)).toBe('dinner @joejanesmith');
+      const people = await handlers['people-get']();
+      expect(people).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            handle: 'joe-smith',
+            firstName: 'Joe',
+            lastName: 'Smith',
+            handleCustom: false,
+          }),
+          expect.objectContaining({
+            handle: 'jane.d',
+            lastName: 'Doe',
+            handleCustom: true,
+          }),
+          expect.objectContaining({ id: extended.id, memberIds: [] }),
+        ]),
+      );
+      const memberHandles = people
+        .filter(person => family.memberIds?.includes(person.id))
+        .map(person => person.handle);
+      expect(memberHandles.sort()).toEqual(['jane.d', 'joe-smith']);
+    });
+
+    it('renames the handle and rewrites notes', async () => {
+      const couple = await handlers['people-create']({
+        handle: 'joejanesmith',
+      });
+      const existing = await handlers['people-create']({ firstName: 'Jane' });
+      const transaction = await insertTransaction('@joejanesmith paid');
+
+      const family = await handlers['people-convert-to-family']({
+        id: couple.id,
+        lastName: 'Smith',
+        handle: 'smith-family',
+        memberIds: [existing.id],
+      });
+
+      expect(family).toEqual(
+        expect.objectContaining({
+          handle: 'smith-family',
+          handleCustom: false,
+          memberIds: [existing.id],
+        }),
+      );
+      expect(await getNotes(transaction)).toBe('@smith-family paid');
+    });
+
+    it('is undone in one step', async () => {
+      const couple = await handlers['people-create']({ handle: 'joejane' });
+      const transaction = await insertTransaction('@joejane paid');
+
+      await handlers['people-convert-to-family']({
+        id: couple.id,
+        lastName: 'Smith',
+        handle: 'smiths',
+        members: [{ firstName: 'Joe' }, { firstName: 'Jane' }],
+      });
+      await undo();
+
+      expect(await handlers['people-get']()).toEqual([
+        expect.objectContaining({
+          id: couple.id,
+          kind: 'person',
+          handle: 'joejane',
+        }),
+      ]);
+      expect(await getNotes(transaction)).toBe('@joejane paid');
+      expect(await activeMembers()).toEqual([]);
+    });
+
+    it('rejects colliding member handles and bad targets', async () => {
+      const couple = await handlers['people-create']({ handle: 'joejane' });
+      await handlers['people-create']({ firstName: 'Joe', lastName: 'Smith' });
+      const family = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Jones',
+      });
+
+      await expect(
+        handlers['people-convert-to-family']({
+          id: couple.id,
+          lastName: 'Smith',
+          members: [{ firstName: 'Joe' }],
+        }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+      await expect(
+        handlers['people-convert-to-family']({
+          id: couple.id,
+          members: [{ handle: 'jj' }, { handle: 'JJ' }],
+        }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+      await expect(
+        handlers['people-convert-to-family']({
+          id: couple.id,
+          members: [{ handle: 'JoeJane' }],
+        }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+      await expect(
+        handlers['people-convert-to-family']({ id: family.id }),
+      ).rejects.toThrow(ALREADY_A_FAMILY);
+      await expect(
+        handlers['people-convert-to-family']({
+          id: couple.id,
+          memberIds: [couple.id],
+        }),
+      ).rejects.toThrow(MEMBERS_MUST_BE_PEOPLE);
+      expect((await getRow(couple.id))?.kind).toBe('person');
     });
   });
 });

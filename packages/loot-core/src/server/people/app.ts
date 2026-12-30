@@ -31,6 +31,7 @@ export type PeopleHandlers = {
   'people-unhide-all': typeof unhideAllPeople;
   'people-discover': typeof discoverPeople;
   'families-set-members': typeof setFamilyMembers;
+  'people-convert-to-family': typeof convertToFamily;
 };
 
 export const app = createApp<PeopleHandlers>();
@@ -44,6 +45,7 @@ app.method('people-hide-all', mutator(undoable(hideAllPeople)));
 app.method('people-unhide-all', mutator(undoable(unhideAllPeople)));
 app.method('people-discover', mutator(discoverPeople));
 app.method('families-set-members', mutator(undoable(setFamilyMembers)));
+app.method('people-convert-to-family', mutator(undoable(convertToFamily)));
 
 export const INVALID_HANDLE = 'Invalid handle';
 export const DUPLICATE_HANDLE =
@@ -51,6 +53,7 @@ export const DUPLICATE_HANDLE =
 export const NOT_FOUND = 'Person not found';
 export const NOT_A_FAMILY = 'Not a family';
 export const MEMBERS_MUST_BE_PEOPLE = 'Family members must be people';
+export const ALREADY_A_FAMILY = 'Already a family';
 
 const collator = new Intl.Collator(undefined, {
   numeric: true,
@@ -586,4 +589,112 @@ async function setFamilyMembers({
   });
 
   return wanted;
+}
+
+type NewMember = Partial<
+  Pick<PersonEntity, 'firstName' | 'lastName' | 'handle'>
+>;
+
+/**
+ * Turns a person row that stands for several people (`@joejanesmith`) into
+ * a family, in one undoable step. The row keeps its id, so notes that
+ * mention it now mention the family. The handle stays unless `handle` is
+ * given, in which case the notes are rewritten as in `people-rename`.
+ * `members` creates new people (their last name defaults to the family
+ * name), and `memberIds` adds existing ones. Families can't contain
+ * families, so the row's own memberships are dropped.
+ */
+async function convertToFamily({
+  id,
+  lastName,
+  handle: requestedHandle,
+  members = [],
+  memberIds = [],
+}: Pick<PersonEntity, 'id'> &
+  Partial<Pick<PersonEntity, 'lastName' | 'handle' | 'memberIds'>> & {
+    members?: NewMember[];
+  }): Promise<PersonEntity> {
+  const active = await peopleDb.getPeople();
+  const existing = active.find(row => row.id === id);
+  if (!existing) {
+    throw new Error(NOT_FOUND);
+  }
+  if (existing.kind === 'family') {
+    throw new Error(ALREADY_A_FAMILY);
+  }
+
+  const familyName =
+    lastName !== undefined ? cleanName(lastName) : (existing.last_name ?? null);
+  const handle = cleanHandle(requestedHandle) || existing.handle;
+  assertValidHandle(handle);
+  assertUniqueHandle(active, handle, id);
+  const handleCustom =
+    handle === generateFamilyHandle(familyName ?? '') ? 0 : 1;
+
+  const others = active.filter(row => row.id !== id);
+  const existingIds = validMemberIds(others, memberIds);
+
+  // Handles taken so far, including the ones this call creates
+  const taken: db.DbPerson[] = [...others, { ...existing, handle }];
+  const newPeople = members.map(member => {
+    const firstName = cleanName(member.firstName);
+    const memberLastName =
+      member.lastName !== undefined ? cleanName(member.lastName) : familyName;
+    const generated = generateHandle(firstName ?? '', memberLastName ?? '');
+    const memberHandle = cleanHandle(member.handle) || generated;
+    assertValidHandle(memberHandle);
+    assertUniqueHandle(taken, memberHandle);
+    const fields = {
+      kind: 'person',
+      handle: memberHandle,
+      first_name: firstName,
+      last_name: memberLastName,
+      handle_custom: memberHandle === generated ? 0 : 1,
+      color: null,
+      description: null,
+      hidden: 0,
+    } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
+    taken.push({ id: '', tombstone: 0, ...fields });
+    return fields;
+  });
+
+  const ownMemberships = (await peopleDb.getFamilyMembers()).filter(
+    member => member.person_id === id || member.family_id === id,
+  );
+
+  const allMemberIds = [...existingIds];
+  await batchMessages(async () => {
+    await peopleDb.updatePerson({
+      id,
+      kind: 'family',
+      first_name: null,
+      last_name: familyName,
+      handle_custom: handleCustom,
+    });
+    if (handle !== existing.handle) {
+      await rewriteHandle(existing, handle, handleCustom);
+    }
+    for (const member of ownMemberships) {
+      await peopleDb.deleteFamilyMember(member);
+    }
+    for (const fields of newPeople) {
+      allMemberIds.push(await peopleDb.insertPerson(fields));
+    }
+    for (const personId of allMemberIds) {
+      await peopleDb.insertFamilyMember({ family_id: id, person_id: personId });
+    }
+  });
+
+  return {
+    id,
+    kind: 'family',
+    handle,
+    firstName: null,
+    lastName: familyName,
+    handleCustom: !!handleCustom,
+    color: existing.color ?? null,
+    description: existing.description ?? null,
+    hidden: !!existing.hidden,
+    memberIds: allMemberIds,
+  };
 }

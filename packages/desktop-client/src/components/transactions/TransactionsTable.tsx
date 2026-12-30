@@ -1869,8 +1869,11 @@ const Transaction = memo(function Transaction({
   // same set of cell widths, so the columns still line up with the parent.
   let selectionCellIndex = 0;
   if (isChild) {
+    // Fork: the flag cell renders (and is clickable) in child rows even
+    // though it's skipped by keyboard navigation, so it counts as content
+    // here; otherwise the select cell lands after it and shifts the flag.
     const firstContentIndex = columns.findIndex(
-      isTransactionTableColumnAvailableInChildRows,
+      id => id === 'flag' || isTransactionTableColumnAvailableInChildRows(id),
     );
     selectionCellIndex =
       firstContentIndex === -1 ? columns.length : firstContentIndex;

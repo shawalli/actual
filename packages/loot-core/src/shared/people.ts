@@ -4,20 +4,20 @@
 // kind from `#tags`: they match case-insensitively and live in their own
 // `people` table.
 //
-// A handle is `PART(-PART)*`, where a PART is a run of letters, digits and
-// combining marks that starts with a letter or digit. In notes, a handle
-// starts with `@` and:
+// A handle is `PART([-.]PART)*`, where a PART is a run of letters, digits
+// and combining marks that starts with a letter or digit, so `@mary-ann` and
+// `@j.smith` are both handles. In notes, a handle starts with `@` and:
 // - doesn't start right after a letter, digit, mark, `_`, `@`, `.` or `/`,
 //   so `me@example.com`, `@@escape` and URL paths stay text;
 // - doesn't start inside a `#tag` token, because the tag parser already owns
 //   that whole token (`#food@shawn` is one tag);
 // - ends at the end of the text, at whitespace, or at punctuation. `.` and `-`
-//   end it only when no letter or digit follows, so `lunch with @shawn.` and
-//   `@mary-ann` both work, while `@example.com` isn't a handle.
+//   end it only when no letter or digit follows (otherwise they join two
+//   parts), so `lunch with @shawn.`, `@mary-ann` and `@j.smith` all work.
 
 const WORD = '\\p{L}\\p{M}\\p{N}';
 const PART = `[\\p{L}\\p{N}][${WORD}]*`;
-const HANDLE = `${PART}(?:-${PART})*`;
+const HANDLE = `${PART}(?:[-.]${PART})*`;
 
 // Characters that may directly follow a handle. Curly quotes, `»` and `…`
 // are included because phone keyboards insert them (`@shawn\u2019s`).
@@ -98,7 +98,8 @@ export function isValidHandle(handle: string): boolean {
 
 /**
  * The default handle for a person: lowercase, whitespace runs become `-`,
- * other characters a handle can't hold are dropped.
+ * other characters are dropped. Periods are dropped too: they are allowed
+ * in custom handles, but generated ones only use `-`.
  * `Mary Ann` + `O'Brien` gives `mary-ann-obrien`. Returns '' when the name
  * has nothing usable.
  */
@@ -134,12 +135,12 @@ function capitalize(part: string) {
 /**
  * Guesses a name from a handle found in notes: the first part is the first
  * name, the remaining parts form the last name. `@mary-ann-obrien` gives
- * `{ first: 'Mary', last: 'Ann Obrien' }`.
+ * `{ first: 'Mary', last: 'Ann Obrien' }`, `@j.smith` gives `J` + `Smith`.
  */
 export function splitHandle(handle: string): { first: string; last: string } {
   const [first = '', ...rest] = handle
     .replace(/^@+/, '')
-    .split('-')
+    .split(/[-.]/)
     .filter(Boolean);
   return {
     first: capitalize(first),

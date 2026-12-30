@@ -53,8 +53,16 @@ describe('extractPeopleFromText', () => {
     ).toEqual([]);
   });
 
-  test('a handle followed by `.word` is not a handle', () => {
-    expect(extractPeopleFromText('@example.com @a.b')).toEqual([]);
+  test('periods join parts, like hyphens', () => {
+    expect(
+      extractPeopleFromText('@j.smith @joe.jane-smith @example.com @a.b.c'),
+    ).toEqual(['j.smith', 'joe.jane-smith', 'example.com', 'a.b.c']);
+  });
+
+  test('a period not followed by a letter or digit ends the handle', () => {
+    expect(
+      extractPeopleFromText('@j.smith. @a..b @c.-d @e.\u2019 @f.'),
+    ).toEqual(['j.smith', 'a', 'c', 'e', 'f']);
   });
 
   test('`@@` escapes a handle', () => {
@@ -131,10 +139,18 @@ describe('normalizeHandle', () => {
 });
 
 describe('isValidHandle', () => {
-  test.each(['shawn', 'Mary-Ann', 'a-b-c-d', 'josé', '李雷', '2025', 'x1-2y'])(
-    'accepts %j',
-    handle => expect(isValidHandle(handle)).toBe(true),
-  );
+  test.each([
+    'shawn',
+    'Mary-Ann',
+    'a-b-c-d',
+    'josé',
+    '李雷',
+    '2025',
+    'x1-2y',
+    'a.b',
+    'j.smith',
+    'joe.jane-smith',
+  ])('accepts %j', handle => expect(isValidHandle(handle)).toBe(true));
 
   test.each([
     '',
@@ -143,7 +159,11 @@ describe('isValidHandle', () => {
     'shawn-',
     'a--b',
     'a b',
-    'a.b',
+    'a..b',
+    'a.',
+    '.a',
+    'a.-b',
+    'a-.b',
     'a_b',
     "o'brien",
     'a#b',
@@ -204,6 +224,8 @@ describe('splitHandle', () => {
     ['mary-ann-obrien', { first: 'Mary', last: 'Ann Obrien' }],
     ['McDonald', { first: 'McDonald', last: '' }],
     ['łukasz-nowak', { first: 'Łukasz', last: 'Nowak' }],
+    ['j.smith', { first: 'J', last: 'Smith' }],
+    ['joe.jane-smith', { first: 'Joe', last: 'Jane Smith' }],
   ])('%j', (handle, expected) => {
     expect(splitHandle(handle)).toEqual(expected);
   });
@@ -232,6 +254,15 @@ describe('renamePersonInNotes', () => {
       '@@shawn me@shawn https://x.com/@shawn #shawn #food@shawn @shawn.';
     expect(renamePersonInNotes(notes, 'shawn', 'bob')).toBe(
       '@@shawn me@shawn https://x.com/@shawn #shawn #food@shawn @bob.',
+    );
+  });
+
+  test('matches handles with periods as whole handles', () => {
+    expect(
+      renamePersonInNotes('@shawn.wallis and @Shawn.', 'shawn', 'sp'),
+    ).toBe('@shawn.wallis and @sp.');
+    expect(renamePersonInNotes('@J.Smith and @j', 'j.smith', 'js')).toBe(
+      '@js and @j',
     );
   });
 
@@ -284,8 +315,14 @@ describe('makePersonAqlRegex', () => {
     expect(aqlMatches('@shawn', 'hi @shawn')).toBe(true);
   });
 
+  test('escapes the period in a handle', () => {
+    expect(aqlMatches('j.smith', 'with @J.Smith.')).toBe(true);
+    expect(aqlMatches('j.smith', '@jxsmith')).toBe(false);
+    expect(aqlMatches('j', '@j.smith')).toBe(false);
+  });
+
   test.each([
-    'a.b',
+    'a..b',
     'a*',
     'a+b',
     'a?',
@@ -324,6 +361,9 @@ describe('makePersonAqlRegex', () => {
     '@shawn-wallis',
     '@shawn-',
     '@shawn.wallis',
+    '@shawn.',
+    '@shawn..',
+    '@shawn.-x',
     '@shawnx',
     '@shawn…',
     'x.@shawn',

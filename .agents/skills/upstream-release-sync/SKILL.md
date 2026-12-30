@@ -75,7 +75,7 @@ The worktree is created from `fork/master`, so on-disk directory names come from
 
 ## Known Fork-Specific Test Adjustments
 
-- `packages/loot-core/src/server/migrate/additive-migrations.test.ts` pins the pre-cutoff migration count; the fork adds one (`1767402763853_add_flag_column`). Never renumber that migration — fork databases already record its id.
+- The fork ships no migrations. `additive-migrations.test.ts` and `packages/loot-core/migrations/` stay upstream-verbatim: after the merge, `git diff --stat vNEW HEAD -- packages/loot-core/migrations` must be empty. Fork columns go in `fork-schema.ts` (`FORK_TRANSACTION_COLUMNS`), never in a migration (#25). If upstream adds a `transactions` column with a fork column's name, the merge-guard test in `fork-schema.test.ts` fails: switch `ensureForkSchema` to defer to it.
 - Upstream snapshot tests that serialize transactions need the fork columns (`flag`, `isGiftCard`); update with `vitest -u` on the specific file and confirm the diff only adds those keys.
 
 ## E2E and VRT (CI doesn't run on the fork)

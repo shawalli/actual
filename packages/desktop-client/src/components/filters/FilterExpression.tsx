@@ -11,6 +11,7 @@ import { View } from '@actual-app/components/view';
 import { shortcodeToNative } from '@actual-app/core/shared/emoji';
 import type { RuleConditionEntity } from '@actual-app/core/types/models';
 
+import { isPeopleOp, PeopleValue } from '#components/people/PeopleValue'; // fork: people-tags
 import { Value } from '#components/rules/Value';
 import { friendlyOp, mapField } from '#util/rule';
 
@@ -97,6 +98,8 @@ export function FilterExpression<T extends RuleConditionEntity>({
                       ? shortcodeToNative(value)
                       : value}
                   </span>
+                ) : isPeopleOp(op) ? ( // fork: people-tags
+                  <PeopleValue value={value} />
                 ) : (
                   <Value
                     value={value}

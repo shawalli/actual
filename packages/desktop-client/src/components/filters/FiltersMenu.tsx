@@ -34,6 +34,8 @@ import {
   parse as parseDate,
 } from 'date-fns';
 
+import { FamilyMultiAutocomplete } from '#components/autocomplete/FamilyMultiAutocomplete'; // fork: people-tags
+import { PeopleMultiAutocomplete } from '#components/autocomplete/PeopleMultiAutocomplete'; // fork: people-tags
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { AmountInput, BetweenAmountInput } from '#components/util/AmountInput';
 import { BetweenDateInput } from '#components/util/BetweenDateInput';
@@ -182,6 +184,8 @@ function ConfigureField<T extends RuleConditionEntity>({
   const isNoValueAccountOp = (op: T['op']) =>
     ['onBudget', 'offBudget'].includes(op);
   const isTagOp = (op: T['op']) => ['hasAnyTag', 'hasTags'].includes(op);
+  // fork: people-tags
+  const isPeopleOp = (op: T['op']) => ['hasPeople', 'hasFamilies'].includes(op);
 
   // Convert stored ID value into text
   const resolveIdToText = (field: string, subfield: string, value: unknown) => {
@@ -549,7 +553,7 @@ function ConfigureField<T extends RuleConditionEntity>({
           !isBetweenOp(op) &&
           type !== 'boolean' &&
           (field !== 'flag' || !isEmptyOp(op)) &&
-          (field !== 'notes' || !isTagOp(op)) &&
+          (field !== 'notes' || (!isTagOp(op) && !isPeopleOp(op))) && // fork: people-tags
           (field !== 'payee' || !isIdOp(op)) &&
           (field !== 'account' || !isNoValueAccountOp(op)) && (
             <GenericInput
@@ -598,6 +602,20 @@ function ConfigureField<T extends RuleConditionEntity>({
             // @ts-expect-error - fix me
             value={formattedValue}
             setValue={(v: string) => dispatch({ type: 'set-value', value: v })}
+          />
+        )}
+        {/* fork: people-tags */}
+        {field === 'notes' && op === 'hasPeople' && (
+          <PeopleMultiAutocomplete
+            value={Array.isArray(formattedValue) ? formattedValue : []}
+            setValue={v => dispatch({ type: 'set-value', value: v })}
+          />
+        )}
+        {/* fork: people-tags */}
+        {field === 'notes' && op === 'hasFamilies' && (
+          <FamilyMultiAutocomplete
+            value={Array.isArray(formattedValue) ? formattedValue : []}
+            setValue={v => dispatch({ type: 'set-value', value: v })}
           />
         )}
         <SpaceBetween

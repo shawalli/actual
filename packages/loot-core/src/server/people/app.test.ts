@@ -240,6 +240,62 @@ describe('people app', () => {
     });
   });
 
+  describe('people-rename-preview', () => {
+    it('counts the transactions a rename would rewrite', async () => {
+      const { id } = await handlers['people-create']({ handle: 'shawn' });
+      await insertTransaction('Lunch with @Shawn and @shawn.');
+      await insertTransaction('Coffee @SHAWN');
+      await insertTransaction('Dinner @shawn-junior');
+      await insertTransaction('shawn@example.com and @@shawn');
+      await insertTransaction('no people here');
+
+      expect(
+        await handlers['people-rename-preview']({ id, handle: 'sp' }),
+      ).toBe(2);
+    });
+
+    it('counts 0 when nothing mentions the handle', async () => {
+      const { id } = await handlers['people-create']({ handle: 'shawn' });
+      await insertTransaction('no people here');
+
+      expect(
+        await handlers['people-rename-preview']({ id, handle: '@sp' }),
+      ).toBe(0);
+    });
+
+    it('counts 0 for the handle it already has', async () => {
+      const { id } = await handlers['people-create']({ handle: 'shawn' });
+      await insertTransaction('with @shawn');
+
+      expect(
+        await handlers['people-rename-preview']({ id, handle: 'shawn' }),
+      ).toBe(0);
+    });
+
+    it('counts a casing-only change, which rewrites notes', async () => {
+      const { id } = await handlers['people-create']({ handle: 'shawn' });
+      await insertTransaction('with @shawn');
+
+      expect(
+        await handlers['people-rename-preview']({ id, handle: 'Shawn' }),
+      ).toBe(1);
+    });
+
+    it('rejects an invalid handle and an unknown id, and changes nothing', async () => {
+      const { id } = await handlers['people-create']({ handle: 'shawn' });
+      const transaction = await insertTransaction('with @shawn');
+
+      await expect(
+        handlers['people-rename-preview']({ id, handle: 'bad handle' }),
+      ).rejects.toThrow(INVALID_HANDLE);
+      await expect(
+        handlers['people-rename-preview']({ id: 'nope', handle: 'sp' }),
+      ).rejects.toThrow();
+      expect(await getNotes(transaction)).toBe('with @shawn');
+      expect((await getRow(id))?.handle).toBe('shawn');
+    });
+  });
+
   describe('people-rename', () => {
     it('rewrites the handle in notes, case-insensitively', async () => {
       const { id } = await handlers['people-create']({

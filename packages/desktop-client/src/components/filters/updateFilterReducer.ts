@@ -29,6 +29,18 @@ export function updateFilterReducer<T extends RuleConditionEntity>(
       const type = FIELD_TYPES.get(state.field);
       let value = state.value;
 
+      // fork: people-tags
+      // hasPeople and hasFamilies hold an array of ids and the other notes ops
+      // hold text, so the value can't carry over into, out of or between them.
+      const isPeopleOp = (op: unknown) =>
+        op === 'hasPeople' || op === 'hasFamilies';
+      if (isPeopleOp(action.op) && action.op !== state.op) {
+        return { ...state, op: action.op, value: [] as T['value'] };
+      }
+      if (isPeopleOp(state.op) && !isPeopleOp(action.op)) {
+        return { ...state, op: action.op, value: '' as T['value'] };
+      }
+
       // `isbetween` holds a pair of bounds instead of a single value, so the
       // value has to be converted whenever the op moves in or out of it
       if (type === 'date' || type === 'number') {

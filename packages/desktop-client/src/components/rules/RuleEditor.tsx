@@ -43,6 +43,8 @@ import type {
 import { css } from '@emotion/css';
 import { v4 as uuidv4 } from 'uuid';
 
+import { FamilyMultiAutocomplete } from '#components/autocomplete/FamilyMultiAutocomplete'; // fork: people-tags
+import { PeopleMultiAutocomplete } from '#components/autocomplete/PeopleMultiAutocomplete'; // fork: people-tags
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { FinancialText } from '#components/FinancialText';
 import { StatusBadge } from '#components/schedules/StatusBadge';
@@ -357,6 +359,24 @@ function ConditionEditor({
         value={value}
         dateFormat={dateFormat}
         onChange={v => onChange('value', v)}
+      />
+    );
+  } else if (type === 'string' && op === 'hasPeople') {
+    // fork: people-tags
+    valueEditor = (
+      <PeopleMultiAutocomplete
+        key={inputKey}
+        value={Array.isArray(value) ? value : []}
+        setValue={(value: string[]) => onChange('value', value)}
+      />
+    );
+  } else if (type === 'string' && op === 'hasFamilies') {
+    // fork: people-tags
+    valueEditor = (
+      <FamilyMultiAutocomplete
+        key={inputKey}
+        value={Array.isArray(value) ? value : []}
+        setValue={(value: string[]) => onChange('value', value)}
       />
     );
   } else if (type === 'string' && (op === 'hasTags' || op === 'hasAnyTag')) {
@@ -974,6 +994,17 @@ function ConditionsList({
           }
         } else if (field === 'op') {
           const op = value;
+
+          // fork: people-tags
+          // hasPeople and hasFamilies hold an array of ids, which the other
+          // string ops can't use, so the value is cleared on the way in, out
+          // and between them.
+          const isPeopleOp = o => o === 'hasPeople' || o === 'hasFamilies';
+          if (isPeopleOp(op) && op !== cond.op) {
+            return newInput(makeValue([], { ...cond, op: value }));
+          } else if (isPeopleOp(cond.op) && !isPeopleOp(op)) {
+            return newInput(makeValue('', { ...cond, op: value }));
+          }
 
           // Switching between oneOf and other operators is a
           // special-case. It changes the input type, so we need to

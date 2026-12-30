@@ -26,6 +26,7 @@ export type PeopleHandlers = {
   'people-create': typeof createPerson;
   'people-update': typeof updatePerson;
   'people-rename': typeof renamePerson;
+  'people-rename-preview': typeof previewRename;
   'people-delete': typeof deletePerson;
   'people-delete-all': typeof deleteAllPeople;
   'people-hide-all': typeof hideAllPeople;
@@ -41,6 +42,7 @@ app.method('people-get', getPeople);
 app.method('people-create', mutator(undoable(createPerson)));
 app.method('people-update', mutator(undoable(updatePerson)));
 app.method('people-rename', mutator(undoable(renamePerson)));
+app.method('people-rename-preview', previewRename);
 app.method('people-delete', mutator(undoable(deletePerson)));
 app.method('people-delete-all', mutator(undoable(deleteAllPeople)));
 app.method('people-hide-all', mutator(undoable(hideAllPeople)));
@@ -360,18 +362,51 @@ async function rewriteHandle(
     handle_custom: handleCustom,
   });
 
-  const oldKey = normalizeHandle(existing.handle);
-  for (const { id, notes } of await peopleDb.findPeopleNotes()) {
-    if (
-      !extractPeopleFromText(notes).some(h => normalizeHandle(h) === oldKey)
-    ) {
-      continue;
-    }
+  for (const { id, notes } of await notesMentioning(existing.handle)) {
     const renamed = renamePersonInNotes(notes, existing.handle, handle);
     if (renamed !== notes) {
       await db.updateTransaction({ id, notes: renamed });
     }
   }
+}
+
+// Transactions whose notes mention `handle`, compared case-insensitively.
+// Shared by the rename and by its preview, so the count shown matches what the
+// rename rewrites.
+async function notesMentioning(handle: string) {
+  const key = normalizeHandle(handle);
+  const mentioning: Array<{ id: string; notes: string }> = [];
+  for (const row of await peopleDb.findPeopleNotes()) {
+    if (
+      extractPeopleFromText(row.notes).some(h => normalizeHandle(h) === key)
+    ) {
+      mentioning.push(row);
+    }
+  }
+  return mentioning;
+}
+
+/**
+ * How many transactions a rename to `handle` would rewrite: the ones whose
+ * notes mention the row's current handle. Read-only. A handle equal to the
+ * current one (ignoring case) changes nothing, so it counts 0 unless the
+ * casing differs, which does rewrite the notes.
+ */
+async function previewRename({
+  id,
+  handle: requestedHandle,
+}: Pick<PersonEntity, 'id' | 'handle'>): Promise<number> {
+  const handle = cleanHandle(requestedHandle);
+  assertValidHandle(handle);
+
+  const existing = (await peopleDb.getPeople()).find(row => row.id === id);
+  if (!existing) {
+    throw new Error(NOT_FOUND);
+  }
+  if (existing.handle === handle) {
+    return 0;
+  }
+  return (await notesMentioning(existing.handle)).length;
 }
 
 // Deleting a person or family also drops its memberships. Notes are left

@@ -78,6 +78,16 @@ The worktree is created from `fork/master`, so on-disk directory names come from
 - `packages/loot-core/src/server/migrate/additive-migrations.test.ts` pins the pre-cutoff migration count; the fork adds one (`1767402763853_add_flag_column`). Never renumber that migration — fork databases already record its id.
 - Upstream snapshot tests that serialize transactions need the fork columns (`flag`, `isGiftCard`); update with `vitest -u` on the specific file and confirm the diff only adds those keys.
 
+## E2E and VRT (CI doesn't run on the fork)
+
+Upstream workflows use `runs-on: depot-ubuntu-*`, which the fork has no runners for, so PR checks queue forever. Run them locally:
+
+1. Functional e2e on the host: `yarn e2e` (screenshot assertions are no-ops without `VRT=true`). Expected fork adjustments: upstream tests that assume Tab goes Date → Payee must account for the Flag column.
+2. VRT in Docker against `HTTPS=true yarn start` on the LAN IP (macOS can't reach localhost from the container):
+   `docker run --rm --network host -v "$(pwd)":/work/ -w /work/ mcr.microsoft.com/playwright:v<playwright-version>-jammy /bin/bash -c "E2E_START_URL=https://<LAN_IP>:3001 yarn vrt <file>.test.ts --update-snapshots -g '<titles>'"`
+   Put the file name BEFORE `--update-snapshots` (the flag takes an optional value and swallows the next argument). Compare first, then update only fork-affected screenshots (Flag column, gift-card/flag buttons, Reset columns row).
+3. On Apple Silicon the container is arm64 while upstream baselines are x86_64. Expect a handful of tiny (<50px) mismatches in screens the fork doesn't touch (v26.12.0: api-keys ×2, bulk-edit date picker) plus focus-timing diffs in the "by date range" / "by amount range" filter VRTs — leave those baselines alone.
+
 ## Fork-Only Dependencies
 
 When a dependency is added for a fork-only feature, record it in the owning workspace `package.json` with `forkMetadata.dependencies`.

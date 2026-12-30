@@ -1013,8 +1013,13 @@ const TransactionEditInner = memo<TransactionEditInnerProps>(
           );
         }
 
-        await onSave(transactionsToSave);
+        // Start the save before navigating (as upstream does), but don't
+        // wait for it: delaying navigate(-1) until the batch update and query
+        // invalidation finish lets a later navigation (e.g. opening a new
+        // transaction entry) get popped by this stale history step.
+        const savePromise = onSave(transactionsToSave);
         void navigate(-1);
+        await savePromise;
       };
 
       if (unserializedTransactions.some(t => t.reconciled)) {

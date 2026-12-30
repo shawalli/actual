@@ -248,6 +248,9 @@ test.describe('Mobile Transactions', () => {
     );
     await transactionEntryPage.createTransaction();
 
+    // Saving runs in the background after navigating back; wait for the new
+    // transaction to show up before opening it.
+    await expect(accountPage.transactions.nth(0)).toContainText('Kroger');
     await accountPage.transactions.nth(0).click();
     transactionEntryPage = new MobileTransactionEntryPage(page);
     await transactionEntryPage.waitFor();
@@ -275,6 +278,9 @@ test.describe('Mobile Transactions', () => {
     await transactionEntryPage.setFlag('🔵');
     await transactionEntryPage.createTransaction();
 
+    // Saving runs in the background after navigating back; wait for the new
+    // transaction to show up before opening it.
+    await expect(accountPage.transactions.nth(0)).toContainText('Kroger');
     await accountPage.transactions.nth(0).click();
     transactionEntryPage = new MobileTransactionEntryPage(page);
     await transactionEntryPage.waitFor();

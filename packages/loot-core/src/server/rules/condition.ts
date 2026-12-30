@@ -2,6 +2,7 @@
 import * as dateFns from 'date-fns';
 
 import { logger } from '#platform/server/log';
+import { handleKey, handlesFor } from '#server/people/people-index'; // fork: people-tags
 import {
   addDays,
   isAfter,
@@ -11,6 +12,7 @@ import {
   subDays,
   yearFromDate,
 } from '#shared/months';
+import { findPeopleInText } from '#shared/people'; // fork: people-tags
 import {
   FIELD_TYPES,
   getApproxNumberThreshold,
@@ -113,11 +115,25 @@ export const CONDITION_TYPES = {
       'notOneOf',
       'hasTags',
       'hasAnyTag',
+      'hasPeople', // fork: people-tags
+      'hasFamilies', // fork: people-tags
     ],
     nullable: true,
     parse(op, value, fieldName) {
       if (op === 'isSet' || op === 'isNotSet') {
         return null;
+      }
+
+      // fork: people-tags. Ids of people or families, like `oneOf` payees
+      if (op === 'hasPeople' || op === 'hasFamilies') {
+        assert(
+          Array.isArray(value) &&
+            value.length > 0 &&
+            value.every(id => typeof id === 'string' && id !== ''),
+          'no-empty-array',
+          `${op} must have a non-empty array of ids (field: ${fieldName})`,
+        );
+        return [...new Set(value)];
       }
 
       if (op === 'oneOf' || op === 'notOneOf') {
@@ -394,6 +410,21 @@ export class Condition {
           const pattern = new RegExp(`(?<!#)${escapedTag}([\\s#]|$)`);
           return pattern.test(normalizedFieldValue);
         });
+      }
+
+      // fork: people-tags. Every selected item must be mentioned, through
+      // any of its handles (a family also counts its members' handles).
+      case 'hasPeople':
+      case 'hasFamilies': {
+        const mentioned = new Set(
+          findPeopleInText(String(object[this.field] ?? '')).map(({ handle }) =>
+            handleKey(handle),
+          ),
+        );
+        const mode = this.op === 'hasPeople' ? 'people' : 'families';
+        return this.value.every(id =>
+          handlesFor(id, mode).some(handle => mentioned.has(handleKey(handle))),
+        );
       }
 
       case 'notOneOf':

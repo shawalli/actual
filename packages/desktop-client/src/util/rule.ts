@@ -102,6 +102,10 @@ export function friendlyOp(op, type?) {
       return t('has all tags');
     case 'hasAnyTag':
       return t('has any tag');
+    case 'hasPeople': // fork: people-tags
+      return t('has people');
+    case 'hasFamilies': // fork: people-tags
+      return t('has families');
     case 'matches':
       return t('matches');
     case 'doesNotContain':

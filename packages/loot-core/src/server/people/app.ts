@@ -78,7 +78,7 @@ function toEntity(
     color: row.color ?? null,
     description: row.description ?? null,
     hidden: !!row.hidden,
-    classified: !!row.classified,
+    legacy: !!row.legacy,
   };
   if (entity.kind === 'family') {
     entity.memberIds = [
@@ -187,8 +187,8 @@ async function createPerson({
     color: color ? color.trim() : null,
     description,
     hidden: 0,
-    // Created by the user, who already chose person or family
-    classified: 1,
+    // Created by the user, so not a legacy handle
+    legacy: 0,
   } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
 
   // Like tags, re-creating a deleted handle revives its row, so filters
@@ -221,7 +221,7 @@ async function createPerson({
     color: fields.color,
     description,
     hidden: false,
-    classified: true,
+    legacy: false,
     ...(kind === 'family' ? { memberIds: personIds } : {}),
   };
 }
@@ -229,17 +229,17 @@ async function createPerson({
 type UpdatePersonInput = Pick<PersonEntity, 'id'> &
   Partial<
     Pick<PersonEntity, 'firstName' | 'lastName' | 'color' | 'description'>
-  > & { hidden?: boolean; classified?: boolean };
+  > & { hidden?: boolean; legacy?: boolean };
 
 /**
- * Updates names, color, description, hidden or classified. While the handle
+ * Updates names, color, description, hidden or legacy. While the handle
  * is still the generated one, a name change regenerates it and rewrites the
  * notes. Use `people-rename` to set a custom handle.
  *
- * Classifying a row as a person (`classified: true` on an unclassified row)
- * keeps its handle even when names are set in the same call: the handle came
- * from the notes, so it's only renamed when the user asks. Use
- * `people-convert-to-family` to classify a row as a family.
+ * Resolving a legacy row as a person (`legacy: false` on a row marked
+ * `legacy`) keeps its handle even when names are set in the same call: the
+ * handle came from the notes, so it's only renamed when the user asks. Use
+ * `people-convert-to-family` to resolve a legacy row as a family.
  */
 async function updatePerson({
   id,
@@ -248,7 +248,7 @@ async function updatePerson({
   color,
   description,
   hidden,
-  classified,
+  legacy,
 }: UpdatePersonInput): Promise<PersonEntity['id']> {
   const active = await peopleDb.getPeople();
   const existing = active.find(row => row.id === id);
@@ -273,10 +273,10 @@ async function updatePerson({
   if (hidden !== undefined) {
     fields.hidden = hidden ? 1 : 0;
   }
-  if (classified !== undefined) {
-    fields.classified = classified ? 1 : 0;
+  if (legacy !== undefined) {
+    fields.legacy = legacy ? 1 : 0;
   }
-  const classifying = !existing.classified && fields.classified === 1;
+  const resolvingLegacy = !!existing.legacy && fields.legacy === 0;
 
   const namesChanged =
     ('first_name' in fields && fields.first_name !== existing.first_name) ||
@@ -288,7 +288,7 @@ async function updatePerson({
     'first_name' in fields ? fields.first_name : existing.first_name,
     'last_name' in fields ? fields.last_name : existing.last_name,
   );
-  if (classifying && namesChanged) {
+  if (resolvingLegacy && namesChanged) {
     fields.handle_custom = existing.handle === generated ? 0 : 1;
   } else if (namesChanged && !existing.handle_custom) {
     // A name with nothing usable keeps the current handle
@@ -464,7 +464,7 @@ async function discoverPeople(): Promise<PersonEntity[]> {
           description: null,
           hidden: 0,
           // Found in notes: waits for the user to say person or family
-          classified: 0,
+          legacy: 1,
         } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
         // Same as tags: a deleted handle still in notes comes back
         const revived = deleted.get(key);
@@ -561,7 +561,7 @@ function validMemberIds(
 }
 
 // Must run inside `batchMessages`. Picking someone as a family member
-// also classifies them as a person.
+// also resolves a legacy handle as a person.
 async function addMembers(
   active: db.DbPerson[],
   familyId: PersonEntity['id'],
@@ -573,8 +573,8 @@ async function addMembers(
       person_id: personId,
     });
     const row = active.find(person => person.id === personId);
-    if (row && !row.classified) {
-      await peopleDb.updatePerson({ id: personId, classified: 1 });
+    if (row?.legacy) {
+      await peopleDb.updatePerson({ id: personId, legacy: 0 });
     }
   }
 }
@@ -685,7 +685,7 @@ async function convertToFamily({
       color: null,
       description: null,
       hidden: 0,
-      classified: 1,
+      legacy: 0,
     } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
     taken.push({ id: '', tombstone: 0, ...fields });
     return fields;
@@ -703,7 +703,7 @@ async function convertToFamily({
       first_name: null,
       last_name: familyName,
       handle_custom: handleCustom,
-      classified: 1,
+      legacy: 0,
     });
     if (handle !== existing.handle) {
       await rewriteHandle(existing, handle, handleCustom);
@@ -727,7 +727,7 @@ async function convertToFamily({
     color: existing.color ?? null,
     description: existing.description ?? null,
     hidden: !!existing.hidden,
-    classified: true,
+    legacy: false,
     memberIds: allMemberIds,
   };
 }

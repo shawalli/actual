@@ -38,7 +38,7 @@ export const FORK_TABLES = [
      description TEXT,
      hidden INTEGER DEFAULT 0,
      tombstone INTEGER DEFAULT 0,
-     classified INTEGER DEFAULT 0)`,
+     legacy INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS people_family_members
     (id TEXT PRIMARY KEY,
      family_id TEXT,
@@ -47,10 +47,11 @@ export const FORK_TABLES = [
 ];
 
 // `people` columns added after the table first shipped on this branch.
-// `classified` = 1 once the user has said whether a handle is a person
-// or a family; rows found in notes start at 0 and wait for review.
+// `legacy` = 1 for a handle found in existing notes that the user still
+// has to resolve as a person or a family. It drops to 0 once resolved.
+// The default 0 means new budgets and rows the user creates ignore it.
 export const FORK_PEOPLE_COLUMNS = [
-  { name: 'classified', definition: 'INTEGER DEFAULT 0' },
+  { name: 'legacy', definition: 'INTEGER DEFAULT 0' },
 ];
 
 // Runs before migration validation. Budgets created or opened by older

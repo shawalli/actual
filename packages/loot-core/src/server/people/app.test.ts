@@ -829,20 +829,20 @@ describe('people app', () => {
     });
   });
 
-  describe('classifying handles', () => {
-    it('marks created rows classified and discovered ones not', async () => {
+  describe('legacy handles', () => {
+    it('marks only handles found in notes as legacy', async () => {
       const created = await handlers['people-create']({ handle: 'shawn' });
       await insertTransaction('with @joejanesmith and @shawn');
 
       const people = await handlers['people-discover']();
 
       expect(people).toEqual([
-        expect.objectContaining({ handle: 'joejanesmith', classified: false }),
-        expect.objectContaining({ id: created.id, classified: true }),
+        expect.objectContaining({ handle: 'joejanesmith', legacy: true }),
+        expect.objectContaining({ id: created.id, legacy: false }),
       ]);
     });
 
-    it('classifies as a person, keeping the handle from the notes', async () => {
+    it('resolves as a person, keeping the handle from the notes', async () => {
       await insertTransaction('lunch @joesmith');
       const [found] = await handlers['people-discover']();
 
@@ -850,7 +850,7 @@ describe('people app', () => {
         id: found.id,
         firstName: 'Joe',
         lastName: 'Smith',
-        classified: true,
+        legacy: false,
       });
 
       expect(await getRow(found.id)).toEqual(
@@ -859,12 +859,12 @@ describe('people app', () => {
           first_name: 'Joe',
           last_name: 'Smith',
           handle_custom: 1,
-          classified: 1,
+          legacy: 0,
         }),
       );
     });
 
-    it('a classified generated handle follows later name changes', async () => {
+    it('a resolved generated handle follows later name changes', async () => {
       const transaction = await insertTransaction('lunch @joe-smith');
       const [found] = await handlers['people-discover']();
 
@@ -872,7 +872,7 @@ describe('people app', () => {
         id: found.id,
         firstName: 'Joe',
         lastName: 'Smith',
-        classified: true,
+        legacy: false,
       });
       expect((await getRow(found.id))?.handle_custom).toBe(0);
 
@@ -881,7 +881,7 @@ describe('people app', () => {
       expect(await getNotes(transaction)).toBe('lunch @joseph-smith');
     });
 
-    it('classifies a family and the existing people picked as members', async () => {
+    it('resolves a family and the existing people picked as members', async () => {
       await insertTransaction('@joejanesmith with @joe and @jane-doe');
       const found = await handlers['people-discover']();
       const byHandle = (handle: string) =>
@@ -896,20 +896,20 @@ describe('people app', () => {
 
       const people = await handlers['people-get']();
       expect(
-        people.map(({ handle, kind, classified }) => ({
+        people.map(({ handle, kind, legacy }) => ({
           handle,
           kind,
-          classified,
+          legacy,
         })),
       ).toEqual([
-        { handle: 'jane-doe', kind: 'person', classified: false },
-        { handle: 'jane-smith', kind: 'person', classified: true },
-        { handle: 'joe', kind: 'person', classified: true },
-        { handle: 'joejanesmith', kind: 'family', classified: true },
+        { handle: 'jane-doe', kind: 'person', legacy: true },
+        { handle: 'jane-smith', kind: 'person', legacy: false },
+        { handle: 'joe', kind: 'person', legacy: false },
+        { handle: 'joejanesmith', kind: 'family', legacy: false },
       ]);
     });
 
-    it('classifies people added with families-set-members', async () => {
+    it('resolves people added with families-set-members', async () => {
       await insertTransaction('@ann');
       const [ann] = await handlers['people-discover']();
       const family = await handlers['people-create']({
@@ -922,7 +922,16 @@ describe('people app', () => {
         personIds: [ann.id],
       });
 
-      expect((await getRow(ann.id))?.classified).toBe(1);
+      expect((await getRow(ann.id))?.legacy).toBe(0);
+    });
+
+    it('leaves rows that never set the column alone', async () => {
+      // A row synced from a device that doesn't know the column
+      await insertRow('p-synced', 'synced');
+
+      expect(await handlers['people-get']()).toEqual([
+        expect.objectContaining({ id: 'p-synced', legacy: false }),
+      ]);
     });
   });
 

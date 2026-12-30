@@ -8,7 +8,7 @@ import { all, delete_, insertWithUUID, update } from '#server/db';
 import type { DbFamilyMember, DbPerson, DbTransaction } from '#server/db';
 
 const PERSON_COLUMNS = `id, kind, handle, first_name, last_name, handle_custom,
-  color, description, hidden, tombstone, classified`;
+  color, description, hidden, tombstone, legacy`;
 
 /** Non-tombstoned people and families. */
 export function getPeople() {
@@ -44,9 +44,9 @@ export function getPeopleOldestFirst() {
 }
 
 export function insertPerson(
-  person: Omit<DbPerson, 'id' | 'tombstone' | 'classified'> & {
+  person: Omit<DbPerson, 'id' | 'tombstone' | 'legacy'> & {
     id?: DbPerson['id'];
-    classified?: DbPerson['classified'];
+    legacy?: DbPerson['legacy'];
   },
 ): Promise<DbPerson['id']> {
   return insertWithUUID('people', person);

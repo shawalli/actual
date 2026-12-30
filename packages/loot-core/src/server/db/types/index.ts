@@ -400,7 +400,7 @@ export type DbPerson = {
   description?: string | null;
   hidden: 1 | 0;
   tombstone: 1 | 0;
-  classified: 1 | 0;
+  legacy: 1 | 0;
 };
 
 // fork: people-tags

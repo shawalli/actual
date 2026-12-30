@@ -13,10 +13,11 @@ export type PersonEntity = {
   description?: string | null;
   hidden?: boolean;
   /**
-   * False until the user has said whether the handle is a person or a
-   * family. Handles found in notes start unclassified.
+   * True for a handle found in existing notes that the user still has to
+   * resolve, by saying whether it's a person or a family. False otherwise,
+   * which includes every row the user creates.
    */
-  classified?: boolean;
+  legacy?: boolean;
   /** Families only: ids of the current members. */
   memberIds?: string[];
 };

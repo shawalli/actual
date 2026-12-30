@@ -59,7 +59,7 @@ export const PersonRow = memo(
 
     const nameCell = (field: 'firstName' | 'lastName', name: string) => (
       <InputCell
-        width={150}
+        width={140}
         name={name}
         textAlign="flex"
         exposed={focusedField === name}
@@ -97,7 +97,7 @@ export const PersonRow = memo(
           onRename={handle => void rename(person, handle)}
         />
 
-        <Cell width={130} plain style={{ padding: '5px', display: 'block' }}>
+        <Cell width={120} plain style={{ padding: '5px', display: 'block' }}>
           <PersonEditor person={person} ref={colorButtonRef} />
         </Cell>
 

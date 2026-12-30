@@ -39,7 +39,7 @@ export function MembersCell({ family }: MembersCellProps) {
     .map(personDisplayName);
 
   return (
-    <Cell width={240} plain style={{ padding: '0 5px' }}>
+    <Cell width={200} plain style={{ padding: '0 5px' }}>
       <Button
         ref={triggerRef}
         variant="bare"

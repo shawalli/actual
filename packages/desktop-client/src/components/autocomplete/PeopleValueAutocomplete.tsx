@@ -41,6 +41,8 @@ type PeopleValueAutocompleteProps = {
   containerProps?: ComponentProps<typeof Autocomplete>['containerProps'];
   embedded?: boolean;
   closeOnBlur?: boolean;
+  /** Close the list after each pick, so it doesn't cover what's below it. */
+  closeOnSelect?: boolean;
 };
 
 function personName(person: PersonEntity) {
@@ -61,6 +63,7 @@ export function PeopleValueAutocomplete({
   containerProps,
   embedded,
   closeOnBlur,
+  closeOnSelect,
 }: PeopleValueAutocompleteProps) {
   const { t } = useTranslation();
   const { data: loadedPeople = [] } = usePeople();
@@ -186,6 +189,7 @@ export function PeopleValueAutocomplete({
       value={value}
       embedded={embedded}
       closeOnBlur={closeOnBlur}
+      closeOnSelect={closeOnSelect}
       containerProps={containerProps}
       strict
       type="multi"

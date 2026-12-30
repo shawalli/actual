@@ -1,17 +1,15 @@
 // fork: people-tags (fork-only file)
-import { useMemo } from 'react';
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { SvgUserGroup } from '@actual-app/components/icons/v1';
 import { View } from '@actual-app/components/view';
 import { css } from '@emotion/css';
-import { byLengthAsc, byStartAsc, Fzf } from 'fzf';
 
 import { useCurrentWordRange } from '#hooks/useCurrentWordRange';
 import { useCursorPosition } from '#hooks/useCursorPosition';
 import { useInputRefValue } from '#hooks/useInputRefValue';
-import { useVisiblePeople } from '#hooks/usePeople';
+import { useFilteredPeople } from '#hooks/usePeople';
 import { usePersonCSS } from '#hooks/usePersonCSS';
 import { useRefEventListener } from '#hooks/useRefEventListener';
 
@@ -45,22 +43,7 @@ export function NotePersonAutocomplete({
   const isActive = isPersonQuery(currentWord);
   const query = isActive ? currentWord.slice(1) : '';
 
-  const { data: people = [] } = useVisiblePeople();
-  const matches = useMemo(() => {
-    if (!isActive) return [];
-    if (!query) return people;
-    return new Fzf(people, {
-      selector: person =>
-        [person.handle, person.firstName, person.lastName]
-          .filter(Boolean)
-          .join(' '),
-      limit: 100,
-      tiebreakers: [byLengthAsc, byStartAsc],
-      casing: 'case-insensitive',
-    })
-      .find(query)
-      .map(item => item.item);
-  }, [isActive, query, people]);
+  const { data: matches } = useFilteredPeople(query, isActive);
 
   const getPersonCSS = usePersonCSS({ ellipsis: true });
 

@@ -11,16 +11,16 @@ export function PeopleHeader({ kind }: { kind: 'person' | 'family' }) {
     <TableHeader>
       {kind === 'person' ? (
         <>
-          <Cell value={t('First')} width={150} />
-          <Cell value={t('Last')} width={150} />
+          <Cell value={t('First')} width={140} />
+          <Cell value={t('Last')} width={140} />
         </>
       ) : (
-        <Cell value={t('Family')} width={200} />
+        <Cell value={t('Family')} width={160} />
       )}
-      <Cell value={t('Tag')} width={190} />
-      <Cell value="" width={70} />
-      {kind === 'family' && <Cell value={t('Members')} width={240} />}
-      <Cell value={t('Color')} width={130} />
+      <Cell value={t('Tag')} width={170} />
+      <Cell value="" width={60} />
+      {kind === 'family' && <Cell value={t('Members')} width={200} />}
+      <Cell value={t('Color')} width={120} />
       <Cell value={t('Description')} width="flex" />
     </TableHeader>
   );

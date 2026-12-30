@@ -69,7 +69,7 @@ export const FamilyRow = memo(
         onMouseLeave={() => onHover()}
       >
         <InputCell
-          width={200}
+          width={160}
           name="last"
           textAlign="flex"
           exposed={focusedField === 'last'}
@@ -92,7 +92,7 @@ export const FamilyRow = memo(
 
         <MembersCell family={family} />
 
-        <Cell width={130} plain style={{ padding: '5px', display: 'block' }}>
+        <Cell width={120} plain style={{ padding: '5px', display: 'block' }}>
           <PersonEditor person={family} ref={colorButtonRef} />
         </Cell>
 

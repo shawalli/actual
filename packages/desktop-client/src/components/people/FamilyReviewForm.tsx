@@ -169,7 +169,7 @@ export function FamilyReviewForm({
           <Trans>Members</Trans>
         </Text>
         <PeopleMultiAutocomplete
-          embedded
+          closeOnSelect
           value={memberIds}
           setValue={setMemberIds}
           // Not the row being converted, and no families as members

@@ -175,7 +175,7 @@ export function PersonCreationRow({
             <Trans>Members</Trans>
           </Text>
           <PeopleMultiAutocomplete
-            embedded
+            closeOnSelect
             value={memberIds}
             setValue={setMemberIds}
             people={people}

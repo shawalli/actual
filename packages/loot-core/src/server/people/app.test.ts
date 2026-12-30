@@ -828,4 +828,149 @@ describe('people app', () => {
       expect((await getRow(couple.id))?.kind).toBe('person');
     });
   });
+
+  describe('classifying handles', () => {
+    it('marks created rows classified and discovered ones not', async () => {
+      const created = await handlers['people-create']({ handle: 'shawn' });
+      await insertTransaction('with @joejanesmith and @shawn');
+
+      const people = await handlers['people-discover']();
+
+      expect(people).toEqual([
+        expect.objectContaining({ handle: 'joejanesmith', classified: false }),
+        expect.objectContaining({ id: created.id, classified: true }),
+      ]);
+    });
+
+    it('classifies as a person, keeping the handle from the notes', async () => {
+      await insertTransaction('lunch @joesmith');
+      const [found] = await handlers['people-discover']();
+
+      await handlers['people-update']({
+        id: found.id,
+        firstName: 'Joe',
+        lastName: 'Smith',
+        classified: true,
+      });
+
+      expect(await getRow(found.id)).toEqual(
+        expect.objectContaining({
+          handle: 'joesmith',
+          first_name: 'Joe',
+          last_name: 'Smith',
+          handle_custom: 1,
+          classified: 1,
+        }),
+      );
+    });
+
+    it('a classified generated handle follows later name changes', async () => {
+      const transaction = await insertTransaction('lunch @joe-smith');
+      const [found] = await handlers['people-discover']();
+
+      await handlers['people-update']({
+        id: found.id,
+        firstName: 'Joe',
+        lastName: 'Smith',
+        classified: true,
+      });
+      expect((await getRow(found.id))?.handle_custom).toBe(0);
+
+      await handlers['people-update']({ id: found.id, firstName: 'Joseph' });
+      expect((await getRow(found.id))?.handle).toBe('joseph-smith');
+      expect(await getNotes(transaction)).toBe('lunch @joseph-smith');
+    });
+
+    it('classifies a family and the existing people picked as members', async () => {
+      await insertTransaction('@joejanesmith with @joe and @jane-doe');
+      const found = await handlers['people-discover']();
+      const byHandle = (handle: string) =>
+        found.find(person => person.handle === handle)?.id ?? '';
+
+      await handlers['people-convert-to-family']({
+        id: byHandle('joejanesmith'),
+        lastName: 'Smith',
+        memberIds: [byHandle('joe')],
+        members: [{ firstName: 'Jane' }],
+      });
+
+      const people = await handlers['people-get']();
+      expect(
+        people.map(({ handle, kind, classified }) => ({
+          handle,
+          kind,
+          classified,
+        })),
+      ).toEqual([
+        { handle: 'jane-doe', kind: 'person', classified: false },
+        { handle: 'jane-smith', kind: 'person', classified: true },
+        { handle: 'joe', kind: 'person', classified: true },
+        { handle: 'joejanesmith', kind: 'family', classified: true },
+      ]);
+    });
+
+    it('classifies people added with families-set-members', async () => {
+      await insertTransaction('@ann');
+      const [ann] = await handlers['people-discover']();
+      const family = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Lee',
+      });
+
+      await handlers['families-set-members']({
+        familyId: family.id,
+        personIds: [ann.id],
+      });
+
+      expect((await getRow(ann.id))?.classified).toBe(1);
+    });
+  });
+
+  describe('families-suggest-handles', () => {
+    it('skips taken handles and numbers the default', async () => {
+      await handlers['people-create']({ kind: 'family', lastName: 'Smith' });
+      const joe = await handlers['people-create']({
+        firstName: 'Joe',
+        lastName: 'Smith',
+      });
+
+      expect(
+        await handlers['families-suggest-handles']({
+          lastName: 'Smith',
+          memberIds: [joe.id],
+          memberFirstNames: ['Jane'],
+        }),
+      ).toEqual([
+        'smith-family-2',
+        'smiths',
+        'joe-jane-smith',
+        'smiths-joe-jane',
+      ]);
+    });
+
+    it('uses the first part of an unnamed member handle', async () => {
+      await insertRow('p-joe', 'joe.s');
+
+      expect(
+        await handlers['families-suggest-handles']({
+          lastName: 'Smith',
+          memberIds: ['p-joe'],
+        }),
+      ).toContain('joe-smith');
+    });
+
+    it("doesn't count the excluded row's handle as taken", async () => {
+      const couple = await handlers['people-create']({ handle: 'smiths' });
+
+      expect(
+        await handlers['families-suggest-handles']({ lastName: 'Smith' }),
+      ).toEqual(['smith-family']);
+      expect(
+        await handlers['families-suggest-handles']({
+          lastName: 'Smith',
+          exceptId: couple.id,
+        }),
+      ).toEqual(['smith-family', 'smiths']);
+    });
+  });
 });

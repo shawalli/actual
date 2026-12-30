@@ -37,12 +37,20 @@ export const FORK_TABLES = [
      color TEXT,
      description TEXT,
      hidden INTEGER DEFAULT 0,
-     tombstone INTEGER DEFAULT 0)`,
+     tombstone INTEGER DEFAULT 0,
+     classified INTEGER DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS people_family_members
     (id TEXT PRIMARY KEY,
      family_id TEXT,
      person_id TEXT,
      tombstone INTEGER DEFAULT 0)`,
+];
+
+// `people` columns added after the table first shipped on this branch.
+// `classified` = 1 once the user has said whether a handle is a person
+// or a family; rows found in notes start at 0 and wait for review.
+export const FORK_PEOPLE_COLUMNS = [
+  { name: 'classified', definition: 'INTEGER DEFAULT 0' },
 ];
 
 // Runs before migration validation. Budgets created or opened by older
@@ -75,5 +83,19 @@ export function ensureForkSchema(db: Database): void {
   }
   for (const sql of FORK_TABLES) {
     sqlite.execQuery(db, sql);
+  }
+  const peopleColumns = sqlite.runQuery<{ name: string }>(
+    db,
+    'PRAGMA table_info(people)',
+    [],
+    true,
+  );
+  for (const { name, definition } of FORK_PEOPLE_COLUMNS) {
+    if (!peopleColumns.some(column => column.name === name)) {
+      sqlite.execQuery(
+        db,
+        `ALTER TABLE people ADD COLUMN ${name} ${definition}`,
+      );
+    }
   }
 }

@@ -49,6 +49,7 @@ const FORK_TABLE_COLUMNS: Record<string, string[]> = {
     'description',
     'hidden',
     'tombstone',
+    'classified',
   ],
   people_family_members: ['id', 'family_id', 'person_id', 'tombstone'],
 };
@@ -253,6 +254,18 @@ describe('fork schema (#25)', () => {
       );
     },
   );
+
+  test('adds `classified` to a people table created without it', async () => {
+    await migrateWithRealMigrations();
+    db.runQuery("INSERT INTO people (id, handle) VALUES ('p1', 'shawn')");
+    db.execQuery('ALTER TABLE people DROP COLUMN classified');
+
+    ensureForkSchema(db.getDatabase());
+
+    expect(
+      await db.first("SELECT handle, classified FROM people WHERE id = 'p1'"),
+    ).toEqual({ handle: 'shawn', classified: 0 });
+  });
 
   test('the people tables have no unique index (CRDT-safe)', async () => {
     await migrateWithRealMigrations();

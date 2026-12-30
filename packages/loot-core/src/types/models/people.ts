@@ -12,6 +12,11 @@ export type PersonEntity = {
   color?: string | null;
   description?: string | null;
   hidden?: boolean;
+  /**
+   * False until the user has said whether the handle is a person or a
+   * family. Handles found in notes start unclassified.
+   */
+  classified?: boolean;
   /** Families only: ids of the current members. */
   memberIds?: string[];
 };

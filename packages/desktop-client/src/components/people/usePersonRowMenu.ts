@@ -1,0 +1,72 @@
+// fork: people-tags (fork-only file)
+import type { RefObject } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { PersonEntity } from '@actual-app/core/types/models';
+
+import { useContextMenu } from '#hooks/useContextMenu';
+import { useNavigate } from '#hooks/useNavigate';
+import {
+  useDeletePeopleMutation,
+  useHidePeopleMutation,
+  useUnhidePeopleMutation,
+} from '#people';
+
+/**
+ * The right-click menu shared by person and family rows, and the "view
+ * transactions" action, which opens the account view filtered to the row.
+ */
+export function usePersonRowMenu(
+  person: PersonEntity,
+  triggerRef: RefObject<HTMLElement | null>,
+  onEdit: (id: string | null, field?: string) => void,
+) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { mutate: deletePeople } = useDeletePeopleMutation();
+  const { mutate: hidePeople } = useHidePeopleMutation();
+  const { mutate: unhidePeople } = useUnhidePeopleMutation();
+
+  const onShowActivity = () => {
+    const filterConditions = [
+      {
+        field: 'notes',
+        op: person.kind === 'family' ? 'hasFamilies' : 'hasPeople',
+        value: [person.id],
+        type: 'string',
+      },
+    ];
+    void navigate('/accounts', {
+      state: { goBack: true, filterConditions },
+    });
+  };
+
+  useContextMenu({
+    triggerRef,
+    items: [
+      {
+        name: 'rename',
+        text: t('Rename tag'),
+        onClick: () => onEdit(person.id, 'tag'),
+      },
+      {
+        name: 'delete',
+        text: t('Delete'),
+        onClick: () => deletePeople({ ids: [person.id] }),
+      },
+      person.hidden
+        ? {
+            name: 'unhide',
+            text: t('Unhide'),
+            onClick: () => unhidePeople({ ids: [person.id] }),
+          }
+        : {
+            name: 'hide',
+            text: t('Hide'),
+            onClick: () => hidePeople({ ids: [person.id] }),
+          },
+    ],
+  });
+
+  return { onShowActivity };
+}

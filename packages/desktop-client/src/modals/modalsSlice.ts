@@ -656,6 +656,17 @@ export type Modal =
         onConfirm: () => void;
       };
     }
+  // fork: people-tags
+  | {
+      name: 'people-rename-confirm';
+      options: {
+        oldHandle: string;
+        newHandle: string;
+        /** How many transactions' notes the rename rewrites. */
+        count: number;
+        onConfirm: () => void;
+      };
+    }
   | {
       name: 'copy-widget-to-dashboard';
       options: {

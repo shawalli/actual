@@ -396,6 +396,20 @@ export function FinancesApp() {
                         </SidebarMenuRoute>
                       }
                     />
+                    {/* fork: people-tags */}
+                    <Route
+                      path="/people"
+                      element={
+                        <SidebarMenuRoute id="people">
+                          <ErrorBoundary
+                            FallbackComponent={FeatureErrorFallback}
+                            resetKeys={[location.pathname]}
+                          >
+                            <WideComponent name="People" />
+                          </ErrorBoundary>
+                        </SidebarMenuRoute>
+                      }
+                    />
                     <Route
                       path="/rules"
                       element={
@@ -464,6 +478,20 @@ export function FinancesApp() {
                               resetKeys={[location.pathname]}
                             >
                               <NarrowAlternate name="Tags" />
+                            </ErrorBoundary>
+                          </SidebarMenuRoute>
+                        }
+                      />
+                      {/* fork: people-tags */}
+                      <Route
+                        path="people"
+                        element={
+                          <SidebarMenuRoute id="people" isInSettings>
+                            <ErrorBoundary
+                              FallbackComponent={FeatureErrorFallback}
+                              resetKeys={[location.pathname]}
+                            >
+                              <WideComponent name="People" />
                             </ErrorBoundary>
                           </SidebarMenuRoute>
                         }

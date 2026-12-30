@@ -419,6 +419,13 @@ test.describe('Transactions', () => {
       accountPage.newTransactionRow.getByTestId('date').locator('input'),
     ).toBeFocused();
 
+    // Fork: the flag column sits between date and payee, so Tab lands on
+    // the flag picker first, then the payee (still never skipping ahead).
+    await page.keyboard.press('Tab');
+    await expect(
+      accountPage.newTransactionRow.getByTestId('flag').locator('input'),
+    ).toBeFocused();
+
     await page.keyboard.press('Tab');
     await expect(
       accountPage.newTransactionRow.getByTestId('payee').locator('input'),

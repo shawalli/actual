@@ -1623,6 +1623,9 @@ describe('Transactions', () => {
     // Focus the flag cell, which opens the emoji picker
     await editNewField(container, 'flag');
 
+    // The picker ignores all keys until the frame after it opens
+    await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
+
     await userEvent.keyboard('{Control>}{Enter}{/Control}');
 
     // The shortcut should reach the table instead of picking an emoji

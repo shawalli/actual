@@ -1,0 +1,589 @@
+// fork: people-tags (fork-only file)
+//
+// Handlers for people-tags (`@handle`) and families. People and families
+// share the `people` table, so one case-insensitive handle namespace covers
+// both. Structure follows `server/tags/app.ts`.
+import { createApp } from '#server/app';
+import * as db from '#server/db';
+import * as peopleDb from '#server/db/people';
+import { mutator } from '#server/mutators';
+import { batchMessages } from '#server/sync';
+import { undoable } from '#server/undo';
+import {
+  extractPeopleFromText,
+  generateFamilyHandle,
+  generateHandle,
+  isValidHandle,
+  normalizeHandle,
+  renamePersonInNotes,
+  splitHandle,
+} from '#shared/people';
+import type { PersonEntity } from '#types/models';
+
+export type PeopleHandlers = {
+  'people-get': typeof getPeople;
+  'people-create': typeof createPerson;
+  'people-update': typeof updatePerson;
+  'people-rename': typeof renamePerson;
+  'people-delete': typeof deletePerson;
+  'people-delete-all': typeof deleteAllPeople;
+  'people-hide-all': typeof hideAllPeople;
+  'people-unhide-all': typeof unhideAllPeople;
+  'people-discover': typeof discoverPeople;
+  'families-set-members': typeof setFamilyMembers;
+};
+
+export const app = createApp<PeopleHandlers>();
+app.method('people-get', getPeople);
+app.method('people-create', mutator(undoable(createPerson)));
+app.method('people-update', mutator(undoable(updatePerson)));
+app.method('people-rename', mutator(undoable(renamePerson)));
+app.method('people-delete', mutator(undoable(deletePerson)));
+app.method('people-delete-all', mutator(undoable(deleteAllPeople)));
+app.method('people-hide-all', mutator(undoable(hideAllPeople)));
+app.method('people-unhide-all', mutator(undoable(unhideAllPeople)));
+app.method('people-discover', mutator(discoverPeople));
+app.method('families-set-members', mutator(undoable(setFamilyMembers)));
+
+export const INVALID_HANDLE = 'Invalid handle';
+export const DUPLICATE_HANDLE =
+  'A person or family with that handle already exists';
+export const NOT_FOUND = 'Person not found';
+export const NOT_A_FAMILY = 'Not a family';
+export const MEMBERS_MUST_BE_PEOPLE = 'Family members must be people';
+
+const collator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base',
+});
+
+function toEntity(
+  row: db.DbPerson,
+  members: db.DbFamilyMember[],
+  activeIds: Set<string>,
+): PersonEntity {
+  const entity: PersonEntity = {
+    id: row.id,
+    kind: row.kind === 'family' ? 'family' : 'person',
+    handle: row.handle,
+    firstName: row.first_name ?? null,
+    lastName: row.last_name ?? null,
+    handleCustom: !!row.handle_custom,
+    color: row.color ?? null,
+    description: row.description ?? null,
+    hidden: !!row.hidden,
+  };
+  if (entity.kind === 'family') {
+    entity.memberIds = [
+      ...new Set(
+        members
+          .filter(m => m.family_id === row.id && activeIds.has(m.person_id))
+          .map(m => m.person_id),
+      ),
+    ];
+  }
+  return entity;
+}
+
+async function getPeople(): Promise<PersonEntity[]> {
+  const rows = await peopleDb.getPeople();
+  const members = await peopleDb.getFamilyMembers();
+  const activeIds = new Set(rows.map(row => row.id));
+  return rows
+    .map(row => toEntity(row, members, activeIds))
+    .sort((a, b) => collator.compare(a.handle, b.handle));
+}
+
+// Handles arrive from the UI or from notes: drop a leading `@` and
+// surrounding whitespace, and store NFC so comparisons are stable.
+function cleanHandle(handle: string | null | undefined): string {
+  return (handle ?? '').trim().replace(/^@+/, '').normalize('NFC');
+}
+
+function cleanName(name: string | null | undefined): string | null {
+  const trimmed = (name ?? '').trim();
+  return trimmed ? trimmed : null;
+}
+
+function defaultHandle(
+  kind: PersonEntity['kind'],
+  firstName: string | null | undefined,
+  lastName: string | null | undefined,
+): string {
+  return kind === 'family'
+    ? generateFamilyHandle(lastName ?? '')
+    : generateHandle(firstName ?? '', lastName ?? '');
+}
+
+function assertValidHandle(handle: string) {
+  if (!isValidHandle(handle)) {
+    throw new Error(INVALID_HANDLE);
+  }
+}
+
+function assertUniqueHandle(
+  rows: db.DbPerson[],
+  handle: string,
+  exceptId?: string,
+) {
+  const key = normalizeHandle(handle);
+  if (
+    rows.some(row => row.id !== exceptId && normalizeHandle(row.handle) === key)
+  ) {
+    throw new Error(DUPLICATE_HANDLE);
+  }
+}
+
+type CreatePersonInput = Partial<
+  Pick<
+    PersonEntity,
+    | 'kind'
+    | 'handle'
+    | 'firstName'
+    | 'lastName'
+    | 'color'
+    | 'description'
+    | 'memberIds'
+  >
+>;
+
+async function createPerson({
+  kind = 'person',
+  handle: requestedHandle,
+  firstName: rawFirstName,
+  lastName: rawLastName,
+  color = null,
+  description = null,
+  memberIds,
+}: CreatePersonInput): Promise<PersonEntity> {
+  const firstName = kind === 'family' ? null : cleanName(rawFirstName);
+  const lastName = cleanName(rawLastName);
+  const generated = defaultHandle(kind, firstName, lastName);
+  const handle = cleanHandle(requestedHandle) || generated;
+  assertValidHandle(handle);
+
+  const allRows = await peopleDb.getAllPeople();
+  const active = allRows.filter(row => !row.tombstone);
+  assertUniqueHandle(active, handle);
+
+  if (memberIds && kind !== 'family') {
+    throw new Error(NOT_A_FAMILY);
+  }
+  const personIds = memberIds ? validMemberIds(active, memberIds) : [];
+
+  const fields = {
+    kind,
+    handle,
+    first_name: firstName,
+    last_name: lastName,
+    handle_custom: handle === generated ? 0 : 1,
+    color: color ? color.trim() : null,
+    description,
+    hidden: 0,
+  } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
+
+  // Like tags, re-creating a deleted handle revives its row, so filters
+  // and rules that point at the old id keep working.
+  const key = normalizeHandle(handle);
+  const deleted = allRows.find(
+    row => row.tombstone && normalizeHandle(row.handle) === key,
+  );
+
+  let id: string = deleted?.id ?? '';
+  await batchMessages(async () => {
+    if (deleted) {
+      await peopleDb.updatePerson({ id: deleted.id, ...fields, tombstone: 0 });
+    } else {
+      id = await peopleDb.insertPerson(fields);
+    }
+    if (kind === 'family') {
+      // A revived family's old memberships were tombstoned with it
+      for (const personId of personIds) {
+        await peopleDb.insertFamilyMember({
+          family_id: id,
+          person_id: personId,
+        });
+      }
+    }
+  });
+
+  return {
+    id,
+    kind,
+    handle,
+    firstName,
+    lastName,
+    handleCustom: !!fields.handle_custom,
+    color: fields.color,
+    description,
+    hidden: false,
+    ...(kind === 'family' ? { memberIds: personIds } : {}),
+  };
+}
+
+type UpdatePersonInput = Pick<PersonEntity, 'id'> &
+  Partial<
+    Pick<PersonEntity, 'firstName' | 'lastName' | 'color' | 'description'>
+  > & { hidden?: boolean };
+
+/**
+ * Updates names, color, description or hidden. While the handle is still
+ * the generated one, a name change regenerates it and rewrites the notes.
+ * Use `people-rename` to set a custom handle.
+ */
+async function updatePerson({
+  id,
+  firstName,
+  lastName,
+  color,
+  description,
+  hidden,
+}: UpdatePersonInput): Promise<PersonEntity['id']> {
+  const active = await peopleDb.getPeople();
+  const existing = active.find(row => row.id === id);
+  if (!existing) {
+    throw new Error(NOT_FOUND);
+  }
+  const kind = existing.kind === 'family' ? 'family' : 'person';
+
+  const fields: Partial<db.DbPerson> = {};
+  if (firstName !== undefined && kind === 'person') {
+    fields.first_name = cleanName(firstName);
+  }
+  if (lastName !== undefined) {
+    fields.last_name = cleanName(lastName);
+  }
+  if (color !== undefined) {
+    fields.color = color ? color.trim() : null;
+  }
+  if (description !== undefined) {
+    fields.description = description;
+  }
+  if (hidden !== undefined) {
+    fields.hidden = hidden ? 1 : 0;
+  }
+
+  const namesChanged =
+    ('first_name' in fields && fields.first_name !== existing.first_name) ||
+    ('last_name' in fields && fields.last_name !== existing.last_name);
+
+  let newHandle: string | null = null;
+  if (namesChanged && !existing.handle_custom) {
+    const generated = defaultHandle(
+      kind,
+      'first_name' in fields ? fields.first_name : existing.first_name,
+      'last_name' in fields ? fields.last_name : existing.last_name,
+    );
+    // A name with nothing usable keeps the current handle
+    if (generated && generated !== existing.handle) {
+      assertUniqueHandle(active, generated, id);
+      newHandle = generated;
+    }
+  }
+
+  await batchMessages(async () => {
+    if (Object.keys(fields).length > 0) {
+      await peopleDb.updatePerson({ id, ...fields });
+    }
+    if (newHandle) {
+      await rewriteHandle(existing, newHandle, 0);
+    }
+  });
+
+  return id;
+}
+
+/**
+ * Sets a person's or family's handle and rewrites every note that mentions
+ * the old one. The handle counts as custom unless it equals the generated
+ * one, so passing the generated handle resets it.
+ */
+async function renamePerson({
+  id,
+  handle: requestedHandle,
+}: Pick<PersonEntity, 'id' | 'handle'>): Promise<PersonEntity['id']> {
+  const handle = cleanHandle(requestedHandle);
+  assertValidHandle(handle);
+
+  const active = await peopleDb.getPeople();
+  const existing = active.find(row => row.id === id);
+  if (!existing) {
+    throw new Error(NOT_FOUND);
+  }
+  const generated = defaultHandle(
+    existing.kind,
+    existing.first_name,
+    existing.last_name,
+  );
+  const handleCustom = handle === generated ? 0 : 1;
+  if (existing.handle === handle) {
+    if (existing.handle_custom !== handleCustom) {
+      await peopleDb.updatePerson({ id, handle_custom: handleCustom });
+    }
+    return id;
+  }
+  assertUniqueHandle(active, handle, id);
+
+  await batchMessages(async () => {
+    await rewriteHandle(existing, handle, handleCustom);
+  });
+
+  return id;
+}
+
+// Must run inside `batchMessages` so the row and the notes change together
+async function rewriteHandle(
+  existing: db.DbPerson,
+  handle: string,
+  handleCustom: 0 | 1,
+) {
+  await peopleDb.updatePerson({
+    id: existing.id,
+    handle,
+    handle_custom: handleCustom,
+  });
+
+  const oldKey = normalizeHandle(existing.handle);
+  for (const { id, notes } of await peopleDb.findPeopleNotes()) {
+    if (
+      !extractPeopleFromText(notes).some(h => normalizeHandle(h) === oldKey)
+    ) {
+      continue;
+    }
+    const renamed = renamePersonInNotes(notes, existing.handle, handle);
+    if (renamed !== notes) {
+      await db.updateTransaction({ id, notes: renamed });
+    }
+  }
+}
+
+// Deleting a person or family also drops its memberships. Notes are left
+// as they are, same as tags.
+async function tombstonePeople(ids: Array<PersonEntity['id']>) {
+  const targets = new Set(ids);
+  const members = await peopleDb.getFamilyMembers();
+  await batchMessages(async () => {
+    for (const id of targets) {
+      await peopleDb.deletePerson({ id });
+    }
+    for (const member of members) {
+      if (targets.has(member.family_id) || targets.has(member.person_id)) {
+        await peopleDb.deleteFamilyMember(member);
+      }
+    }
+  });
+}
+
+async function deletePerson(
+  person: Pick<PersonEntity, 'id'>,
+): Promise<PersonEntity['id']> {
+  await tombstonePeople([person.id]);
+  return person.id;
+}
+
+async function deleteAllPeople(
+  ids: Array<PersonEntity['id']>,
+): Promise<Array<PersonEntity['id']>> {
+  await tombstonePeople(ids);
+  return ids;
+}
+
+async function setHidden(ids: Array<PersonEntity['id']>, hidden: 0 | 1) {
+  await batchMessages(async () => {
+    for (const id of ids) {
+      await peopleDb.updatePerson({ id, hidden });
+    }
+  });
+  return ids;
+}
+
+async function hideAllPeople(ids: Array<PersonEntity['id']>) {
+  return setHidden(ids, 1);
+}
+
+async function unhideAllPeople(ids: Array<PersonEntity['id']>) {
+  return setHidden(ids, 0);
+}
+
+/**
+ * Merges duplicate handles (left by offline devices, since the table has no
+ * UNIQUE index), then creates a person for each unknown `@handle` in notes.
+ */
+async function discoverPeople(): Promise<PersonEntity[]> {
+  await mergeDuplicates();
+
+  const allRows = await peopleDb.getAllPeople();
+  const known = new Set(
+    allRows
+      .filter(row => !row.tombstone)
+      .map(row => normalizeHandle(row.handle)),
+  );
+  const deleted = new Map<string, db.DbPerson>();
+  for (const row of allRows) {
+    const key = normalizeHandle(row.handle);
+    if (row.tombstone && !deleted.has(key)) {
+      deleted.set(key, row);
+    }
+  }
+
+  await batchMessages(async () => {
+    for (const { notes } of await peopleDb.findPeopleNotes()) {
+      for (const found of extractPeopleFromText(notes)) {
+        const handle = cleanHandle(found);
+        const key = normalizeHandle(handle);
+        if (known.has(key) || !isValidHandle(handle)) {
+          continue;
+        }
+        known.add(key);
+
+        const { first, last } = splitHandle(handle);
+        const fields = {
+          kind: 'person',
+          handle,
+          first_name: first || null,
+          last_name: last || null,
+          handle_custom: 0,
+          color: null,
+          description: null,
+          hidden: 0,
+        } satisfies Omit<db.DbPerson, 'id' | 'tombstone'>;
+        // Same as tags: a deleted handle still in notes comes back
+        const revived = deleted.get(key);
+        if (revived) {
+          await peopleDb.updatePerson({
+            id: revived.id,
+            ...fields,
+            tombstone: 0,
+          });
+        } else {
+          await peopleDb.insertPerson(fields);
+        }
+      }
+    }
+  });
+
+  return getPeople();
+}
+
+// Keeps the oldest row of each handle (the same one on every device),
+// moves the duplicates' memberships onto it and tombstones the duplicates.
+async function mergeDuplicates() {
+  const rows = await peopleDb.getPeopleOldestFirst();
+  const survivors = new Map<string, db.DbPerson>();
+  const duplicates: Array<{ row: db.DbPerson; survivor: db.DbPerson }> = [];
+  for (const row of rows) {
+    const key = normalizeHandle(row.handle);
+    const survivor = survivors.get(key);
+    if (survivor) {
+      duplicates.push({ row, survivor });
+    } else {
+      survivors.set(key, row);
+    }
+  }
+  if (duplicates.length === 0) {
+    return;
+  }
+
+  // Writes inside `batchMessages` only land when it ends, so the merge
+  // tracks the memberships' current state here
+  const members = new Map(
+    (await peopleDb.getFamilyMembers()).map(member => [
+      member.id,
+      { ...member },
+    ]),
+  );
+  const pairKey = (
+    member: Pick<db.DbFamilyMember, 'family_id' | 'person_id'>,
+  ) => `${member.family_id}|${member.person_id}`;
+
+  await batchMessages(async () => {
+    for (const { row, survivor } of duplicates) {
+      const sameKind = row.kind === survivor.kind;
+      for (const member of [...members.values()]) {
+        const asPerson = member.person_id === row.id;
+        const asFamily = member.family_id === row.id;
+        if (!asPerson && !asFamily) {
+          continue;
+        }
+        const target = {
+          family_id: asFamily ? survivor.id : member.family_id,
+          person_id: asPerson ? survivor.id : member.person_id,
+        };
+        const taken = [...members.values()].some(
+          other => other.id !== member.id && pairKey(other) === pairKey(target),
+        );
+        // A family can't take a person's memberships or the reverse, and a
+        // retarget must not create a second copy of a membership
+        if (!sameKind || taken) {
+          members.delete(member.id);
+          await peopleDb.deleteFamilyMember(member);
+        } else {
+          Object.assign(member, target);
+          await peopleDb.updateFamilyMember({ id: member.id, ...target });
+        }
+      }
+      await peopleDb.deletePerson(row);
+    }
+  });
+}
+
+function validMemberIds(
+  active: db.DbPerson[],
+  personIds: Array<PersonEntity['id']>,
+): Array<PersonEntity['id']> {
+  const people = new Set(
+    active.filter(row => row.kind !== 'family').map(row => row.id),
+  );
+  const unique = [...new Set(personIds)];
+  if (unique.some(id => !people.has(id))) {
+    throw new Error(MEMBERS_MUST_BE_PEOPLE);
+  }
+  return unique;
+}
+
+/**
+ * Makes `personIds` the family's members, inserting and tombstoning only
+ * the membership rows that change.
+ */
+async function setFamilyMembers({
+  familyId,
+  personIds,
+}: {
+  familyId: PersonEntity['id'];
+  personIds: Array<PersonEntity['id']>;
+}): Promise<Array<PersonEntity['id']>> {
+  const active = await peopleDb.getPeople();
+  const family = active.find(row => row.id === familyId);
+  if (!family) {
+    throw new Error(NOT_FOUND);
+  }
+  if (family.kind !== 'family') {
+    throw new Error(NOT_A_FAMILY);
+  }
+  const wanted = validMemberIds(active, personIds);
+
+  const current = (await peopleDb.getFamilyMembers()).filter(
+    member => member.family_id === familyId,
+  );
+  const kept = new Set<string>();
+  await batchMessages(async () => {
+    for (const member of current) {
+      if (wanted.includes(member.person_id) && !kept.has(member.person_id)) {
+        kept.add(member.person_id);
+      } else {
+        // Removed, or a duplicate row for a person already kept
+        await peopleDb.deleteFamilyMember(member);
+      }
+    }
+    for (const personId of wanted) {
+      if (!kept.has(personId)) {
+        await peopleDb.insertFamilyMember({
+          family_id: familyId,
+          person_id: personId,
+        });
+      }
+    }
+  });
+
+  return wanted;
+}

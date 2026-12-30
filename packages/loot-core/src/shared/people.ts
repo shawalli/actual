@@ -127,6 +127,65 @@ export function generateFamilyHandle(familyName: string): string {
     : `${base}-family`;
 }
 
+function pluralize(handle: string) {
+  return /(s|x|z|ch|sh)$/u.test(handle) ? `${handle}es` : `${handle}s`;
+}
+
+/**
+ * Handle options for a family, best first, leaving out any `isTaken`
+ * reports as used. For `Smith` with members Joe and Jane: `smith-family`
+ * (or the first free `smith-family-2`, `-3`, ...), `smiths`,
+ * `joe-jane-smith` and `smiths-joe-jane`. The first option is always
+ * there when the name gives a handle at all.
+ */
+export function suggestFamilyHandles(
+  familyName: string,
+  memberFirstNames: string[],
+  isTaken: (handle: string) => boolean,
+): string[] {
+  const fallback = generateFamilyHandle(familyName);
+  if (!fallback) return [];
+
+  const options: string[] = [];
+  const add = (handle: string) => {
+    const key = normalizeHandle(handle);
+    if (
+      isValidHandle(handle) &&
+      !isTaken(handle) &&
+      !options.some(option => normalizeHandle(option) === key)
+    ) {
+      options.push(handle);
+    }
+  };
+
+  if (isTaken(fallback)) {
+    for (let n = 2; n < 1000; n++) {
+      if (!isTaken(`${fallback}-${n}`)) {
+        add(`${fallback}-${n}`);
+        break;
+      }
+    }
+  } else {
+    add(fallback);
+  }
+
+  // `Smith Family` gives `smith`, not `smith-family`
+  const base = fallback.replace(/-?family$/u, '');
+  if (base) {
+    const plural = pluralize(base);
+    add(plural);
+    const firsts = memberFirstNames
+      .map(name => generateHandle(name, ''))
+      .filter(Boolean)
+      .join('-');
+    if (firsts) {
+      add(`${firsts}-${base}`);
+      add(`${plural}-${firsts}`);
+    }
+  }
+  return options;
+}
+
 function capitalize(part: string) {
   const [head = '', ...rest] = [...part];
   return head.toUpperCase() + rest.join('');

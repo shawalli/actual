@@ -11,6 +11,7 @@ import {
   normalizeHandle,
   renamePersonInNotes,
   splitHandle,
+  suggestFamilyHandles,
 } from './people';
 
 function aqlMatches(handle: string, notes: string) {
@@ -214,6 +215,65 @@ describe('generateFamilyHandle', () => {
     ['', ''],
   ])('%j → %j', (name, expected) => {
     expect(generateFamilyHandle(name)).toBe(expected);
+  });
+});
+
+describe('suggestFamilyHandles', () => {
+  const takenBy =
+    (...handles: string[]) =>
+    (handle: string) =>
+      handles.map(normalizeHandle).includes(normalizeHandle(handle));
+
+  test('offers the default, the plural and member-name forms', () => {
+    expect(suggestFamilyHandles('Smith', ['Joe', 'Jane'], takenBy())).toEqual([
+      'smith-family',
+      'smiths',
+      'joe-jane-smith',
+      'smiths-joe-jane',
+    ]);
+  });
+
+  test('numbers the default when it is taken', () => {
+    expect(
+      suggestFamilyHandles(
+        'Smith',
+        ['Joe', 'Jane'],
+        takenBy('Smith-Family', 'smith-family-2', 'SMITHS'),
+      ),
+    ).toEqual(['smith-family-3', 'joe-jane-smith', 'smiths-joe-jane']);
+  });
+
+  test('works without member names', () => {
+    expect(suggestFamilyHandles('Jones', [], takenBy())).toEqual([
+      'jones-family',
+      'joneses',
+    ]);
+  });
+
+  test('handles multi-word and `Family` names', () => {
+    expect(suggestFamilyHandles('Van der Berg', ['Ann'], takenBy())).toEqual([
+      'van-der-berg-family',
+      'van-der-bergs',
+      'ann-van-der-berg',
+      'van-der-bergs-ann',
+    ]);
+    expect(suggestFamilyHandles('Smith Family', [], takenBy())).toEqual([
+      'smith-family',
+      'smiths',
+    ]);
+  });
+
+  test('skips member names that give no handle', () => {
+    expect(suggestFamilyHandles('Li', ['!!', 'Mei Ling'], takenBy())).toEqual([
+      'li-family',
+      'lis',
+      'mei-ling-li',
+      'lis-mei-ling',
+    ]);
+  });
+
+  test('returns nothing for a name with no usable characters', () => {
+    expect(suggestFamilyHandles('!!!', ['Joe'], takenBy())).toEqual([]);
   });
 });
 

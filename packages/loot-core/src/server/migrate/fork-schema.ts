@@ -21,6 +21,30 @@ export const FORK_TRANSACTION_COLUMNS = [
   { name: 'isGiftCard', definition: 'INTEGER DEFAULT 0' },
 ];
 
+// People-tags (`@handle`). Families share the `people` table so one
+// handle namespace covers both. No UNIQUE index on `handle`: CRDT sync
+// applies each column separately, so two devices creating the same
+// handle offline would make the second sync throw. The people handlers
+// enforce uniqueness and `people-discover` merges duplicates instead.
+export const FORK_TABLES = [
+  `CREATE TABLE IF NOT EXISTS people
+    (id TEXT PRIMARY KEY,
+     kind TEXT DEFAULT 'person',
+     handle TEXT,
+     first_name TEXT,
+     last_name TEXT,
+     handle_custom INTEGER DEFAULT 0,
+     color TEXT,
+     description TEXT,
+     hidden INTEGER DEFAULT 0,
+     tombstone INTEGER DEFAULT 0)`,
+  `CREATE TABLE IF NOT EXISTS people_family_members
+    (id TEXT PRIMARY KEY,
+     family_id TEXT,
+     person_id TEXT,
+     tombstone INTEGER DEFAULT 0)`,
+];
+
 // Runs before migration validation. Budgets created or opened by older
 // fork releases recorded the legacy ids. A no-op when the rows are absent.
 export function removeLegacyForkMigrations(db: Database): void {
@@ -48,5 +72,8 @@ export function ensureForkSchema(db: Database): void {
         `ALTER TABLE transactions ADD COLUMN ${name} ${definition}`,
       );
     }
+  }
+  for (const sql of FORK_TABLES) {
+    sqlite.execQuery(db, sql);
   }
 }

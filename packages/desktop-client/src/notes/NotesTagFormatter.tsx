@@ -3,13 +3,20 @@ import React, { Fragment } from 'react';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 
 import { DesktopLinkedNotes } from './DesktopLinkedNotes';
+import { DesktopPersonNotes } from './DesktopPersonNotes'; // fork: people-tags
 import { DesktopTaggedNotes } from './DesktopTaggedNotes';
 import { parseNotes, removeTagFromNotes } from './linkParser';
 import { MobileLinkedNotes } from './MobileLinkedNotes';
+import { MobilePersonNotes } from './MobilePersonNotes'; // fork: people-tags
 import { MobileTaggedNotes } from './MobileTaggedNotes';
 
 type NotesTagFormatterProps = {
   notes: string;
+  /**
+   * Called with the chip's text when a tag is pressed. Fork: people-tags
+   * chips call it too, with the `@handle` text, so callers tell the two apart
+   * by the first character.
+   */
   onNotesTagClick?: (tag: string) => void;
   /**
    * Called with the updated notes when a tag is removed. When omitted, tags
@@ -64,6 +71,28 @@ export function NotesTagFormatter({
                 }
                 content={segment.content}
                 tag={segment.tag}
+                separator={separator}
+              />
+            );
+
+          // fork: people-tags
+          case 'person':
+            if (isNarrowWidth) {
+              return (
+                <MobilePersonNotes
+                  key={index}
+                  content={segment.content}
+                  handle={segment.handle}
+                  separator={separator}
+                />
+              );
+            }
+            return (
+              <DesktopPersonNotes
+                key={index}
+                onPress={onNotesTagClick}
+                content={segment.content}
+                handle={segment.handle}
                 separator={separator}
               />
             );

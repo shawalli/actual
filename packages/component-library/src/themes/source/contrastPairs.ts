@@ -138,6 +138,10 @@ export const contrastPairs: ContrastPair[] = [
   text('menuAutoCompleteTextHeader', 'menuAutoCompleteBackground'),
   text('noteTagText', 'noteTagBackground'),
   text('noteTagText', 'noteTagBackgroundHover'),
+  // fork: people-tags
+  text('notePersonTagText', 'notePersonTagBackground'),
+  // fork: people-tags
+  text('notePersonTagText', 'notePersonTagBackgroundHover'),
   text('tooltipText', 'tooltipBackground'),
   text('calendarText', 'calendarBackground'),
   text('calendarItemText', 'calendarItemBackground'),

@@ -1,8 +1,21 @@
 import { parseNotes, removeTagFromNotes } from './linkParser';
-import type { TagSegment } from './linkParser';
+import type { PersonSegment, TagSegment } from './linkParser'; // fork: people-tags
 
 function getTags(notes: string): TagSegment[] {
   return parseNotes(notes).filter(segment => segment.type === 'tag');
+}
+
+// fork: people-tags
+function getPeople(notes: string): PersonSegment[] {
+  return parseNotes(notes).filter(segment => segment.type === 'person');
+}
+
+// fork: people-tags
+function textOf(notes: string): string {
+  return parseNotes(notes)
+    .filter(segment => segment.type === 'text')
+    .map(segment => segment.content)
+    .join('');
 }
 
 describe('linkParser', () => {
@@ -202,6 +215,153 @@ describe('linkParser', () => {
       });
     });
   });
+  // fork: people-tags
+  describe('person tags', () => {
+    it('should parse a single @handle', () => {
+      expect(parseNotes('@alice')).toEqual([
+        {
+          type: 'person',
+          content: '@alice',
+          handle: 'alice',
+          start: 0,
+          end: 6,
+        },
+      ]);
+    });
+
+    it('should parse several people, keeping the whitespace between them', () => {
+      const result = parseNotes('@alice @bob');
+      expect(getPeople('@alice @bob').map(p => p.handle)).toEqual([
+        'alice',
+        'bob',
+      ]);
+      expect(result[1]).toEqual({ type: 'text', content: ' ' });
+    });
+
+    it('should keep the casing typed', () => {
+      expect(getPeople('Dinner with @JoE-Smith')[0].handle).toBe('JoE-Smith');
+    });
+
+    it.each([
+      ['@alice', ['@alice']],
+      ['Please contact @alice for details', ['@alice']],
+      ['Assigned to @alice', ['@alice']],
+      ['lunch with @shawn.', ['@shawn']],
+      ['lunch (@shawn), ok', ['@shawn']],
+      ['@mary-ann and @j.smith', ['@mary-ann', '@j.smith']],
+      ['@a.b-c.d', ['@a.b-c.d']],
+      ['@josé', ['@josé']],
+      ['@alice @bob @alice', ['@alice', '@bob', '@alice']],
+      ['see https://example.com/x @after', ['@after']],
+      ['@before [docs](https://example.com) @after', ['@before', '@after']],
+      ['www.example.com, @after', ['@after']],
+    ])('should point at each person in %j', (notes, expected) => {
+      const people = getPeople(notes);
+      expect(people.map(p => p.content)).toEqual(expected);
+      for (const person of people) {
+        expect(notes.slice(person.start, person.end)).toBe(person.content);
+      }
+    });
+
+    it('should not treat the end-of-sentence period as part of the handle', () => {
+      expect(getPeople('thanks @shawn.')[0].handle).toBe('shawn');
+      expect(textOf('thanks @shawn.')).toBe('thanks .');
+    });
+
+    it.each([
+      'me@example.com',
+      'mail me@example.com please',
+      'first.last+tag@example.co.uk',
+      'https://example.com/@user',
+      'see /users/@alice/profile',
+      'a@b',
+    ])('should keep %j as text', notes => {
+      expect(getPeople(notes)).toEqual([]);
+    });
+
+    it('should leave an email address as one piece of text', () => {
+      expect(textOf('me@example.com')).toBe('me@example.com');
+    });
+
+    it('should treat @@handle as an escape that renders a literal @handle', () => {
+      expect(getPeople('@@escape')).toEqual([]);
+      expect(getTags('@@escape')).toEqual([]);
+      expect(textOf('@@escape')).toBe('@escape');
+      expect(textOf('hi @@escape and @real')).toBe('hi @escape and ');
+      expect(getPeople('hi @@escape and @real').map(p => p.handle)).toEqual([
+        'real',
+      ]);
+    });
+
+    it('should treat #food@shawn as one tag', () => {
+      expect(getPeople('#food@shawn')).toEqual([]);
+      expect(getTags('#food@shawn').map(t => t.content)).toEqual([
+        '#food@shawn',
+      ]);
+    });
+
+    it('should mix # and @ in one note', () => {
+      const result = parseNotes('@alice #2025 @bob #budget');
+      expect(getPeople('@alice #2025 @bob #budget').map(p => p.handle)).toEqual(
+        ['alice', 'bob'],
+      );
+      expect(getTags('@alice #2025 @bob #budget').map(t => t.tag)).toEqual([
+        '2025',
+        'budget',
+      ]);
+      expect(result.map(s => s.type)).toEqual([
+        'person',
+        'text',
+        'tag',
+        'text',
+        'person',
+        'text',
+        'tag',
+      ]);
+    });
+
+    it('should mix # and @ in one word', () => {
+      const notes = '@shawn#food';
+      expect(getPeople(notes).map(p => p.content)).toEqual(['@shawn']);
+      expect(getTags(notes).map(t => t.content)).toEqual(['#food']);
+      expect(notes.slice(getTags(notes)[0].start, getTags(notes)[0].end)).toBe(
+        '#food',
+      );
+    });
+
+    it('should report distinct offsets for duplicate people', () => {
+      const [first, second] = getPeople('@dup and @dup');
+      expect([first.start, first.end]).toEqual([0, 4]);
+      expect([second.start, second.end]).toEqual([9, 13]);
+    });
+
+    it('should leave a lone @ as text', () => {
+      expect(getPeople('a @ b')).toEqual([]);
+      expect(getPeople('@')).toEqual([]);
+    });
+  });
+
+  describe('removeTagFromNotes on a person', () => {
+    it('should remove a person and tidy the whitespace', () => {
+      const notes = 'lunch @alice today';
+      expect(removeTagFromNotes(notes, getPeople(notes)[0])).toBe(
+        'lunch today',
+      );
+    });
+
+    it('should remove only the chosen occurrence', () => {
+      const notes = '@dup and @dup';
+      expect(removeTagFromNotes(notes, getPeople(notes)[1])).toBe('@dup and');
+    });
+
+    it('should keep line breaks', () => {
+      const notes = 'first\n@alice\nsecond';
+      expect(removeTagFromNotes(notes, getPeople(notes)[0])).toBe(
+        'first\n\nsecond',
+      );
+    });
+  });
+
   describe('tag offsets', () => {
     it.each([
       ['#tag', ['#tag']],

@@ -15,6 +15,7 @@ import { pushModal } from './modals/modalsSlice';
 import { addNotification } from './notifications/notificationsSlice';
 import type { Notification } from './notifications/notificationsSlice';
 import { payeeQueries } from './payees';
+import { peopleQueries } from './people'; // fork: people-tags
 import { loadPrefs } from './prefs/prefsSlice';
 import type { AppStore } from './redux/store';
 import { dashboardQueries, reportQueries } from './reports';
@@ -182,6 +183,16 @@ export function listenForSyncEvent(store: AppStore, queryClient: QueryClient) {
       if (tables.includes('custom_reports')) {
         void queryClient.invalidateQueries({
           queryKey: reportQueries.lists(),
+        });
+      }
+
+      // fork: people-tags
+      if (
+        tables.includes('people') ||
+        tables.includes('people_family_members')
+      ) {
+        void queryClient.invalidateQueries({
+          queryKey: peopleQueries.lists(),
         });
       }
     } else if (event.type === 'error') {

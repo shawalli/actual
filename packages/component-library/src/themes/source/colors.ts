@@ -555,6 +555,21 @@ export const colors = {
   },
   noteTagText: { all: { ref: 'accentSubtleText' } },
 
+  // fork: people-tags
+  notePersonTagBackground: {
+    light: 'blue100',
+    dark: 'blue900',
+    midnight: 'blue900',
+  },
+  // fork: people-tags
+  notePersonTagBackgroundHover: {
+    all: {
+      raw: 'color-mix(in srgb, var(--color-notePersonTagBackground) 50%, var(--color-tableBackground))',
+    },
+  },
+  // fork: people-tags
+  notePersonTagText: { light: 'blue800', dark: 'blue150', midnight: 'blue150' },
+
   budgetCurrentMonth: { all: { ref: 'tableBackground' } },
   budgetOtherMonth: { light: 'gray50', dark: 'navy900', midnight: 'gray700' },
   budgetHeaderCurrentMonth: {

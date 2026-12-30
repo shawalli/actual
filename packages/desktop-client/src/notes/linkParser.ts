@@ -1,4 +1,8 @@
+import { findPeopleInText } from '@actual-app/core/shared/people'; // fork: people-tags
+
 export type TagSegment = Extract<ParsedSegment, { type: 'tag' }>;
+// fork: people-tags
+export type PersonSegment = Extract<ParsedSegment, { type: 'person' }>;
 
 export type ParsedSegment =
   | { type: 'text'; content: string }
@@ -9,6 +13,18 @@ export type ParsedSegment =
       /** Offset of the tag's `#` in the original notes string. */
       start: number;
       /** Offset just past the tag's last character in the original notes. */
+      end: number;
+    }
+  // fork: people-tags
+  | {
+      type: 'person';
+      /** The text as typed, including the `@`. */
+      content: string;
+      /** The handle without the `@`, in the casing typed. */
+      handle: string;
+      /** Offset of the handle's `@` in the original notes string. */
+      start: number;
+      /** Offset just past the handle's last character in the original notes. */
       end: number;
     }
   | {
@@ -107,6 +123,54 @@ function parseTagsInWord(word: string, baseOffset: number): ParsedSegment[] {
       end: tagOffset + tag.length,
     });
   });
+
+  return segments;
+}
+
+// fork: people-tags
+// `@@handle` is the escape for a literal `@handle`, like `##tag` for `#tag`.
+const ESCAPED_AT_REGEX = /(?<![\p{L}\p{M}\p{N}_@./])@@(?=[\p{L}\p{N}])/gu;
+
+// fork: people-tags
+function unescapeAt(segments: ParsedSegment[]): ParsedSegment[] {
+  return segments.map(segment =>
+    segment.type === 'text' && segment.content.includes('@@')
+      ? { ...segment, content: segment.content.replace(ESCAPED_AT_REGEX, '@') }
+      : segment,
+  );
+}
+
+// fork: people-tags
+/**
+ * Parses a single word that may hold `@handle` people-tags as well as `#tags`.
+ * The grammar (including the email, URL and `#tag@x` exclusions) lives in
+ * `PERSON_RE`; the text between people goes through the tag parser.
+ */
+function parsePeopleInWord(word: string, baseOffset: number): ParsedSegment[] {
+  const segments: ParsedSegment[] = [];
+  let cursor = 0;
+
+  const pushText = (end: number) => {
+    if (end <= cursor) return;
+    segments.push(
+      ...unescapeAt(
+        parseTagsInWord(word.slice(cursor, end), baseOffset + cursor),
+      ),
+    );
+  };
+
+  for (const match of findPeopleInText(word)) {
+    pushText(match.start);
+    segments.push({
+      type: 'person',
+      content: word.slice(match.start, match.end),
+      handle: match.handle,
+      start: baseOffset + match.start,
+      end: baseOffset + match.end,
+    });
+    cursor = match.end;
+  }
+  pushText(word.length);
 
   return segments;
 }
@@ -249,6 +313,12 @@ function parseTextWithTags(text: string, baseOffset: number): ParsedSegment[] {
       continue;
     }
 
+    // fork: people-tags
+    if (word.includes('@') && word.length > 1) {
+      segments.push(...parsePeopleInWord(word, wordOffset));
+      continue;
+    }
+
     // Check for hashtags
     if (word.includes('#') && word.length > 1) {
       segments.push(...parseTagsInWord(word, wordOffset));
@@ -265,7 +335,8 @@ function parseTextWithTags(text: string, baseOffset: number): ParsedSegment[] {
 }
 
 /**
- * Removes a single tag occurrence from notes.
+ * Removes a single tag (or, fork: people-tags, `@person`) occurrence from
+ * notes.
  *
  * Works on the tag's offsets in the original string rather than re-joining
  * parsed segments, because segments don't round-trip (e.g. `##foo` loses a
@@ -277,7 +348,7 @@ function parseTextWithTags(text: string, baseOffset: number): ParsedSegment[] {
  */
 export function removeTagFromNotes(
   notes: string,
-  segment: Pick<TagSegment, 'start' | 'end'>,
+  segment: Pick<TagSegment | PersonSegment, 'start' | 'end'>, // fork: people-tags
 ): string {
   let before = notes.slice(0, segment.start);
   let after = notes.slice(segment.end);

@@ -482,6 +482,8 @@ export const colors = {
   },
   formInputBorderSelected: { all: { ref: 'accentBorder' } },
   formInputText: { light: 'navy900', dark: 'navy150', midnight: 'gray150' },
+  // Fork: selected text drawn on formInputBackgroundSelection (EmojiSelect).
+  formInputTextSelected: { all: { ref: 'accentContrast' } },
   formInputTextPlaceholder: {
     light: 'navy300',
     dark: 'navy150',

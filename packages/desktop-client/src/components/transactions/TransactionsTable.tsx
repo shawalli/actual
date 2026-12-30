@@ -4669,7 +4669,12 @@ export const TransactionTable = forwardRef(
           }
         }
       },
-      [onAddGiftCardSplitProp, props.categoryGroups, splitsExpandedDispatch],
+      [
+        latestState,
+        onAddGiftCardSplitProp,
+        props.categoryGroups,
+        splitsExpandedDispatch,
+      ],
     );
 
     const onDistributeRemainder = useCallback(

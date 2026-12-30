@@ -793,8 +793,161 @@ export function EmojiSelect({
     [clearSelection, replaceAllOrInsertAtCaret],
   );
 
-  const handleGridKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLDivElement>) => {
+  const handleGridKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (
+      e.key === 'ArrowDown' ||
+      e.key === 'ArrowUp' ||
+      e.key === 'ArrowLeft' ||
+      e.key === 'ArrowRight'
+    ) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleNavigate(e.key);
+    } else if (e.key === 'Enter') {
+      if (
+        focusedIndex !== null &&
+        focusedIndex >= 0 &&
+        focusedIndex < filteredEmojis.length
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleEmojiSelect(filteredEmojis[focusedIndex]);
+      }
+    }
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    // Ctrl/Cmd+Enter (with or without Shift) is a table-level shortcut
+    // (add and close, schedule the new transaction), so let it bubble to
+    // the table instead of picking an emoji or being swallowed while the
+    // picker is opening.
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      return;
+    }
+
+    if (isExternallyOpening) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      if (open) {
+        if (!embedded) {
+          e.stopPropagation();
+        }
+        closePicker();
+      }
+      return;
+    }
+
+    if (open && e.key === 'Enter') {
+      if (
+        focusedIndex !== null &&
+        focusedIndex >= 0 &&
+        focusedIndex < filteredEmojis.length
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleEmojiSelect(filteredEmojis[focusedIndex]);
+        return;
+      }
+
+      if (filteredEmojis.length > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        handleEmojiSelect(filteredEmojis[0]);
+        return;
+      }
+    }
+
+    if (open) {
+      if (
+        isSearchActive &&
+        (e.key === 'ArrowLeft' ||
+          e.key === 'ArrowRight' ||
+          e.key === 'ArrowUp' ||
+          e.key === 'ArrowDown')
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const len = Array.from(searchQueryRef.current).length;
+        const activeSelection = selectionRef.current;
+        const hasActiveSelection =
+          !!activeSelection && activeSelection.start !== activeSelection.end;
+
+        const collapseSelectionTo = (idx: number) => {
+          clearSelection();
+          selectionAnchorRef.current = idx;
+          setCaretIndexSafe(idx);
+        };
+
+        const ensureAnchor = () => {
+          if (selectionAnchorRef.current == null) {
+            selectionAnchorRef.current = caretIndexRef.current;
+          }
+          return selectionAnchorRef.current;
+        };
+
+        const extendSelectionTo = (idx: number) => {
+          const anchor = ensureAnchor();
+          setSelectionRange(anchor, idx);
+          setCaretIndexSafe(idx);
+        };
+
+        if (hasActiveSelection && !e.shiftKey) {
+          const min = Math.min(activeSelection.start, activeSelection.end);
+          const max = Math.max(activeSelection.start, activeSelection.end);
+          if (e.key === 'ArrowLeft') {
+            collapseSelectionTo(min);
+          } else if (e.key === 'ArrowRight') {
+            collapseSelectionTo(max);
+          } else if (e.key === 'ArrowUp') {
+            collapseSelectionTo(0);
+          } else if (e.key === 'ArrowDown') {
+            collapseSelectionTo(len);
+          }
+          return;
+        }
+
+        if (e.shiftKey) {
+          if (e.key === 'ArrowUp') {
+            extendSelectionTo(0);
+          } else if (e.key === 'ArrowDown') {
+            extendSelectionTo(len);
+          } else if (e.key === 'ArrowLeft') {
+            extendSelectionTo(caretIndexRef.current - 1);
+          } else if (e.key === 'ArrowRight') {
+            extendSelectionTo(caretIndexRef.current + 1);
+          }
+          return;
+        }
+
+        clearSelection();
+        selectionAnchorRef.current = null;
+        if (e.key === 'ArrowDown' && caretIndexRef.current >= len) {
+          setIsSearchActive(false);
+          setFocusedIndex(0);
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          setCaretIndexSafe(0);
+        } else if (e.key === 'ArrowDown') {
+          setCaretIndexSafe(len);
+        } else {
+          setCaretIndexSafe(
+            caretIndexRef.current + (e.key === 'ArrowLeft' ? -1 : 1),
+          );
+        }
+        return;
+      }
+
+      const handled = applySearchInputKey(e);
+      if (handled) {
+        return;
+      }
+
       if (
         e.key === 'ArrowDown' ||
         e.key === 'ArrowUp' ||
@@ -803,190 +956,21 @@ export function EmojiSelect({
       ) {
         e.preventDefault();
         e.stopPropagation();
+        setIsSearchActive(false);
         handleNavigate(e.key);
-      } else if (e.key === 'Enter') {
-        if (
-          focusedIndex !== null &&
-          focusedIndex >= 0 &&
-          focusedIndex < filteredEmojis.length
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          handleEmojiSelect(filteredEmojis[focusedIndex]);
-        }
-      }
-    },
-    [focusedIndex, filteredEmojis, handleEmojiSelect, handleNavigate],
-  );
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLInputElement>) => {
-      if (isExternallyOpening) {
-        e.preventDefault();
-        e.stopPropagation();
         return;
       }
+    }
 
-      if (e.key === 'Escape') {
-        if (open) {
-          if (!embedded) {
-            e.stopPropagation();
-          }
-          closePicker();
-        }
-        return;
-      }
+    if (!open && shouldSaveFromKeyProp(e)) {
+      inputProps?.onKeyDown?.(e);
+      return;
+    }
 
-      // Ctrl/Cmd+Enter belongs to the table (add & close), so let it through
-      // instead of picking an emoji.
-      if (open && e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
-        if (
-          focusedIndex !== null &&
-          focusedIndex >= 0 &&
-          focusedIndex < filteredEmojis.length
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          handleEmojiSelect(filteredEmojis[focusedIndex]);
-          return;
-        }
-
-        if (filteredEmojis.length > 0) {
-          e.preventDefault();
-          e.stopPropagation();
-          handleEmojiSelect(filteredEmojis[0]);
-          return;
-        }
-      }
-
-      if (open) {
-        if (
-          isSearchActive &&
-          (e.key === 'ArrowLeft' ||
-            e.key === 'ArrowRight' ||
-            e.key === 'ArrowUp' ||
-            e.key === 'ArrowDown')
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-
-          const len = Array.from(searchQueryRef.current).length;
-          const activeSelection = selectionRef.current;
-          const hasActiveSelection =
-            !!activeSelection && activeSelection.start !== activeSelection.end;
-
-          const collapseSelectionTo = (idx: number) => {
-            clearSelection();
-            selectionAnchorRef.current = idx;
-            setCaretIndexSafe(idx);
-          };
-
-          const ensureAnchor = () => {
-            if (selectionAnchorRef.current == null) {
-              selectionAnchorRef.current = caretIndexRef.current;
-            }
-            return selectionAnchorRef.current;
-          };
-
-          const extendSelectionTo = (idx: number) => {
-            const anchor = ensureAnchor();
-            setSelectionRange(anchor, idx);
-            setCaretIndexSafe(idx);
-          };
-
-          if (hasActiveSelection && !e.shiftKey) {
-            const min = Math.min(activeSelection.start, activeSelection.end);
-            const max = Math.max(activeSelection.start, activeSelection.end);
-            if (e.key === 'ArrowLeft') {
-              collapseSelectionTo(min);
-            } else if (e.key === 'ArrowRight') {
-              collapseSelectionTo(max);
-            } else if (e.key === 'ArrowUp') {
-              collapseSelectionTo(0);
-            } else if (e.key === 'ArrowDown') {
-              collapseSelectionTo(len);
-            }
-            return;
-          }
-
-          if (e.shiftKey) {
-            if (e.key === 'ArrowUp') {
-              extendSelectionTo(0);
-            } else if (e.key === 'ArrowDown') {
-              extendSelectionTo(len);
-            } else if (e.key === 'ArrowLeft') {
-              extendSelectionTo(caretIndexRef.current - 1);
-            } else if (e.key === 'ArrowRight') {
-              extendSelectionTo(caretIndexRef.current + 1);
-            }
-            return;
-          }
-
-          clearSelection();
-          selectionAnchorRef.current = null;
-          if (e.key === 'ArrowDown' && caretIndexRef.current >= len) {
-            setIsSearchActive(false);
-            setFocusedIndex(0);
-            return;
-          }
-          if (e.key === 'ArrowUp') {
-            setCaretIndexSafe(0);
-          } else if (e.key === 'ArrowDown') {
-            setCaretIndexSafe(len);
-          } else {
-            setCaretIndexSafe(
-              caretIndexRef.current + (e.key === 'ArrowLeft' ? -1 : 1),
-            );
-          }
-          return;
-        }
-
-        const handled = applySearchInputKey(e);
-        if (handled) {
-          return;
-        }
-
-        if (
-          e.key === 'ArrowDown' ||
-          e.key === 'ArrowUp' ||
-          e.key === 'ArrowLeft' ||
-          e.key === 'ArrowRight'
-        ) {
-          e.preventDefault();
-          e.stopPropagation();
-          setIsSearchActive(false);
-          handleNavigate(e.key);
-          return;
-        }
-      }
-
-      if (!open && shouldSaveFromKeyProp(e)) {
-        inputProps?.onKeyDown?.(e);
-        return;
-      }
-
-      if (!open) {
-        setOpen(true);
-      }
-    },
-    [
-      closePicker,
-      clearSelection,
-      embedded,
-      focusedIndex,
-      filteredEmojis,
-      handleEmojiSelect,
-      handleNavigate,
-      isSearchActive,
-      applySearchInputKey,
-      setCaretIndexSafe,
-      setSelectionRange,
-      inputProps,
-      open,
-      shouldSaveFromKeyProp,
-      isExternallyOpening,
-    ],
-  );
+    if (!open) {
+      setOpen(true);
+    }
+  };
 
   const maybeWrapPopover = (content: ReactNode) => {
     if (embedded) {
@@ -1321,6 +1305,8 @@ export function EmojiSelect({
                       transform: 'translate(-0.5px, -50%)',
                       width: 1,
                       height: 16,
+                      // The fake caret should match the input text color.
+                      // oxlint-disable-next-line actual/theme-token-roles
                       backgroundColor: theme.formInputText,
                       opacity: isCaretVisible ? 1 : 0,
                       pointerEvents: 'none',

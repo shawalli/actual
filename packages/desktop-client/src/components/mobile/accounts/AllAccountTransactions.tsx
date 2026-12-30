@@ -237,7 +237,9 @@ function TransactionListWithPreviews() {
   const transactionsToDisplay =
     !isSearching && !isFiltered
       ? // Do not render child transactions in the list, unless searching or filtering
-        previewTransactions.concat(getTransactionsWithSplitChildren(transactions))
+        previewTransactions.concat(
+          getTransactionsWithSplitChildren(transactions),
+        )
       : transactions;
 
   return (

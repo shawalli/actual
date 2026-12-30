@@ -48,13 +48,14 @@ yarn start:desktop
 - A release always happens from `fork/master` after the release or feature branch has already been merged there.
 - Sync releases do not get a GitHub Release. Feature releases may get a GitHub Release, but it is created manually after the tag is pushed.
 - The Fly.io image must be built only after the Git tag has been pushed and verified on GitHub.
-- Do not directly merge an upstream tag into a branch created from `fork/master`. This fork can have squash-style sync history, so direct tag merges can pick an old merge base and create excessive conflicts.
-- For upstream sync branches, create `release/vX.Y.Z` from `fork/master`, then apply the upstream range with `./scripts/cherry-pick-upstream-release.sh <previous-upstream-tag> <new-upstream-tag>`.
-- Never manually merge `yarn.lock` or `package-lock.json` from upstream. Keep lockfiles out of the cherry-picked diff and run `yarn install` from the repository root after the cherry-pick and non-lockfile conflicts are resolved.
+- Upstream syncs are one real merge of the upstream release tag into `release/vX.Y.Z` (branched from `fork/master`), resolved, then squash-merged into `fork/master` via PR.
+- Never run a plain `git merge vX.Y.Z`: fork syncs are squashed and upstream release tags live on a squash-style release branch, so git picks a stale merge base (e.g. 26.2.0) and produces ~3x false conflicts. Always use the **previously synced upstream tag** as the merge base (see the skill for the exact `merge-tree` commands).
+- Never manually merge `yarn.lock` or `package-lock.json` from upstream, or e2e `*-snapshots/*.png` files. Take upstream's versions, then run `yarn install` from the repository root after the non-lockfile conflicts are resolved.
+- `./scripts/cherry-pick-upstream-release.sh` (replaying the upstream range) is a legacy alternative; it re-conflicts on the same files once per upstream commit.
 - For detailed agent instructions, use the repo-local skill at `.agents/skills/upstream-release-sync/SKILL.md`.
 
 ```bash
-# Apply upstream changes onto a release branch without PR creation
+# Legacy: replay the upstream range onto a release branch
 ./scripts/cherry-pick-upstream-release.sh vX.Y.W vX.Y.Z
 
 # Legacy PR-oriented sync helper

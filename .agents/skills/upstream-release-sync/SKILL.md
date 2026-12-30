@@ -1,68 +1,82 @@
 ---
 name: upstream-release-sync
-description: Sync an upstream Actual Budget release tag into this fork's release branch using the fork-safe cherry-pick workflow, lockfile regeneration, and sequential gates.
+description: Sync an upstream Actual Budget release tag into this fork's release branch with one real merge against an explicit merge base, deterministic snapshot/lockfile handling, and sequential gates.
 allow_implicit_invocation: true
 ---
 
 # Upstream Release Sync
 
-Use this skill when syncing an upstream `actualbudget/actual` tag such as `v26.7.0` into this fork.
+Use this skill when syncing an upstream `actualbudget/actual` tag such as `v26.12.0` into this fork.
 
 ## Core Rule
 
-Do not merge an upstream release tag directly into a branch created from `fork/master`.
+Do one real merge of the new upstream tag into a `release/vX.Y.Z` branch created from `fork/master`, then squash-merge the PR into `fork/master`.
 
-This fork can have squash-style or fork-specific sync history, so `git merge vX.Y.Z` may choose an older merge base and produce excessive conflicts. Prefer applying the upstream release range onto a release branch created from `fork/master`.
+Never run a plain `git merge vX.Y.Z`. Fork syncs are squash-merged and upstream release tags live on a squash-style release branch, so git's computed merge base is stale (it can fall back to e.g. `v26.2.0`) and roughly triples the conflicts. Always use the **previously synced upstream tag** (`vPREV`, e.g. `v26.8.1`) as the merge base.
 
-## Branch Setup
+Find `vPREV` from the last `sync: upstream X.Y.Z` commit on `fork/master`, and confirm it with `git merge-base --is-ancestor vPREV vNEW`.
 
-1. Fetch the upstream tags:
+## Branch Setup (worktree recommended)
 
-   ```bash
-   git fetch upstream tag vX.Y.Z
-   ```
+```bash
+git fetch upstream --tags
+git worktree add ../actual-vNEW -b release/vNEW fork/master
+cd ../actual-vNEW
+git config merge.renameLimit 5000
 
-2. Create the release branch from `fork/master`:
+# Optional dry run: list conflicted paths without touching anything
+git merge-tree --write-tree --name-only --no-messages --merge-base=vPREV fork/master vNEW
+```
 
-   ```bash
-   git checkout fork/master
-   git pull origin fork/master
-   git checkout -b release/vX.Y.Z
-   ```
+## Merge With an Explicit Base
 
-3. Apply the upstream range from the previous upstream tag to the new upstream tag:
+```bash
+# 1. Start a merge that records vNEW as the second parent (no content yet)
+git merge --no-commit --no-ff -s ours vNEW
 
-   ```bash
-   ./scripts/cherry-pick-upstream-release.sh vX.Y.W vX.Y.Z
-   ```
+# 2. Compute the real merge against vPREV and load it into the working tree
+git merge-tree --write-tree --merge-base=vPREV fork/master vNEW > /tmp/mt.txt
+git read-tree -u --reset "$(head -1 /tmp/mt.txt)"
 
-   Example:
+# 3. Restore conflict stages so `git status`, `--ours`/`--theirs` work normally
+awk 'NR>1 && /^$/{exit} NR>1' /tmp/mt.txt > /tmp/stages.txt
+cut -f2 /tmp/stages.txt | sort -u \
+  | awk '{print "0 0000000000000000000000000000000000000000\t"$0}' \
+  | git update-index --index-info
+git update-index --index-info < /tmp/stages.txt
 
-   ```bash
-   ./scripts/cherry-pick-upstream-release.sh v26.6.0 v26.7.0
-   ```
+git diff --name-only --diff-filter=U   # remaining conflicts
+```
 
-## Lockfile Protocol
+## Deterministic Resolutions (no manual merging)
 
-Never manually merge `yarn.lock` or `package-lock.json` from upstream.
-
-- Keep lockfiles out of the cherry-picked upstream diff.
-- Resolve source/package conflicts first.
-- After the cherry-pick has been fully resolved, run `yarn install` from the repository root.
-- Commit the regenerated dependency state only after `yarn install` has completed.
+- e2e snapshots (`packages/desktop-client/e2e/**/*-snapshots/*.png`): `git checkout --theirs` + `git add`.
+- `yarn.lock` / `package-lock.json`: take upstream (`git checkout --theirs yarn.lock`), then regenerate with `yarn install` from the repository root once all `package.json` conflicts are resolved. The resulting diff vs upstream should only contain fork-only dependencies.
+- Upstream-owned agent docs (`.claude/skills/*`, `.github/agents/*`) where the fork has no fork-specific content: take upstream.
+- `AGENTS.md`: take upstream, then re-insert the fork-only sections (Fork Release Workflow, Fork-Only Dependency Metadata).
 
 ## Conflict Protocol
 
-1. Inspect conflicts with `git status --short`.
-2. Resolve source conflicts by preserving fork behavior where intentional and taking upstream changes where they are not fork-specific.
-3. For lockfiles, restore the fork side or remove upstream-added lockfiles, then regenerate with Yarn after the cherry-pick is complete.
-4. Search for conflict markers before validation:
+1. For each conflict, inspect what the fork changed (`git diff vPREV fork/master -- <path>`) and what upstream changed (`git diff vPREV vNEW -- <path>`).
+2. Use upstream as the baseline and re-apply fork features on top, adapted to upstream refactors. Never drop a fork feature or upstream behavior.
+3. Escalate (don't guess) when a resolution changes a function signature, DB schema, or test assertion non-additively.
+4. Also review fork-touched files that merged cleanly; upstream renames can still break fork code (typecheck/tests catch most of it).
+5. Search for conflict markers before validation:
 
    ```bash
-   rg -n "^(<<<<<<<|=======|>>>>>>>|<<<<<<<<|>>>>>>>>)" . --glob "!.git/**" --glob "!yarn.lock"
+   rg -n "^(<<<<<<<|=======|>>>>>>>)( |$)" . --glob "!.git/**" --glob "!yarn.lock"
    ```
 
-5. Run `yarn install` from the repository root.
+6. Commit the merge before running gates: lage hashes uncommitted files with `git hash-object`, which fails on staged directory symlinks (e.g. `.agents/skills/*`).
+
+## macOS Case-Sensitivity Gotcha
+
+The worktree is created from `fork/master`, so on-disk directory names come from the fork. If upstream renamed a directory's case, the merged index has the new name but the disk keeps the old one, and case-sensitive lint globs in `.oxlintrc.json` stop matching. (v26.12.0 sync: the fork had `component-library/src/Themes/`, upstream uses `themes/`, which triggered ~17 bogus lint errors.) After the merge, compare `git ls-files` paths with `ls` and rename via a temp name (`mv Themes tmp && mv tmp themes`).
+
+## Known Fork-Specific Test Adjustments
+
+- `packages/loot-core/src/server/migrate/additive-migrations.test.ts` pins the pre-cutoff migration count; the fork adds one (`1767402763853_add_flag_column`). Never renumber that migration — fork databases already record its id.
+- Upstream snapshot tests that serialize transactions need the fork columns (`flag`, `isGiftCard`); update with `vitest -u` on the specific file and confirm the diff only adds those keys.
 
 ## Fork-Only Dependencies
 
@@ -95,3 +109,5 @@ Run gates in this exact order and stop at the first failure:
 4. `yarn typecheck`
 
 If a later fix changes source code after an earlier gate passed, rerun the affected earlier gates before declaring the branch working.
+
+Then open a PR from `release/vNEW` to `fork/master`, squash-merge it, and tag with `./scripts/sync-upstream.sh --finalize` or `./scripts/release-fork.sh sync`.

@@ -22,6 +22,7 @@ async function applyGroupCleanups(
   sinkGroups: GroupSinkRow[],
   overspendGroups: GroupOverspendRow[],
   groupNamesById: Map<string, string>,
+  categoryNamesById: Map<string, string>,
 ) {
   const sheetName = monthUtils.sheetForMonth(month);
   const warnings = [];
@@ -41,16 +42,25 @@ async function applyGroupCleanups(
     if (sinkGroup.length > 0 || overspendGroup.length > 0) {
       //only return group source funds to To Budget if there are corresponding sinking groups or underfunded included groups
       for (let ii = 0; ii < tempSourceGroups.length; ii++) {
+        const categoryId = tempSourceGroups[ii].category;
         const balance = await getSheetValue(
           sheetName,
-          `leftover-${tempSourceGroups[ii].category}`,
+          `leftover-${categoryId}`,
         );
-        const budgeted = await getSheetValue(
-          sheetName,
-          `budget-${tempSourceGroups[ii].category}`,
-        );
+
+        // A source that is overspent has no leftover funds to send to the pool.
+        // Taking its negative balance would move the overspending onto the sink
+        // categories instead, so skip it and warn - the same way global sources
+        // are handled in processCleanup.
+        if (balance < 0) {
+          const categoryName = categoryNamesById.get(categoryId) ?? categoryId;
+          warnings.push(categoryName + ' does not have available funds.');
+          continue;
+        }
+
+        const budgeted = await getSheetValue(sheetName, `budget-${categoryId}`);
         await setBudget({
-          category: tempSourceGroups[ii].category,
+          category: categoryId,
           month,
           amount: budgeted - balance,
         });
@@ -183,6 +193,7 @@ async function processCleanup(month: string): Promise<TemplateNotification> {
     'SELECT id, name FROM cleanup_groups WHERE tombstone = 0',
   );
   const groupNamesById = new Map(groupRows.map(g => [g.id, g.name]));
+  const categoryNamesById = new Map(categories.map(c => [c.id, c.name]));
 
   //run category groups
   const newWarnings = await applyGroupCleanups(
@@ -191,6 +202,7 @@ async function processCleanup(month: string): Promise<TemplateNotification> {
     groupSink,
     groupOverspend,
     groupNamesById,
+    categoryNamesById,
   );
   warnings.splice(1, 0, ...newWarnings);
 
@@ -261,6 +273,7 @@ async function processCleanup(month: string): Promise<TemplateNotification> {
       balance < 0 &&
       !category.is_income &&
       carryover.carryover === 0 &&
+      budgetAvailable > 0 &&
       Math.abs(balance) > budgetAvailable
     ) {
       await setBudget({
@@ -277,12 +290,13 @@ async function processCleanup(month: string): Promise<TemplateNotification> {
   }
 
   //fill sinking categories
-  for (let c = 0; c < sinkCategory.length; c++) {
-    const { cat, weight } = sinkCategory[c];
+  const sinksToFill = budgetAvailable > 0 ? sinkCategory : [];
+  for (let c = 0; c < sinksToFill.length; c++) {
+    const { cat, weight } = sinksToFill[c];
     const budgeted = await getSheetValue(sheetName, `budget-${cat.id}`);
     let to_budget =
       budgeted + Math.round((weight / total_weight) * budgetAvailable);
-    if (c === sinkCategory.length - 1) {
+    if (c === sinksToFill.length - 1) {
       const currentBudgetAvailable = await getSheetValue(
         sheetName,
         `to-budget`,

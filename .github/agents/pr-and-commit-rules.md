@@ -1,67 +1,54 @@
 # PR and Commit Rules for AI Agents
 
-This is the single source of truth for all commit and pull request rules that AI agents must follow when working with Actual Budget.
-
-## Commit Rules
-
-### [AI] Prefix Requirement
-
-**ALL commit messages MUST be prefixed with `[AI]`.** This is a mandatory requirement with no exceptions.
-
-**Examples:**
-
-- `[AI] Fix type error in account validation`
-- `[AI] Add support for new transaction categories`
-- `Fix type error in account validation` (MISSING PREFIX - NOT ALLOWED)
-- `Add support for new transaction categories` (MISSING PREFIX - NOT ALLOWED)
-
-### Git Safety Rules
-
-- **Never** update git config
-- **Never** run destructive git operations (force push, hard reset) unless the user explicitly requests it
-- **Never** skip hooks (`--no-verify`, `--no-gpg-sign`)
-- **Never** force push to `main`/`master`
-- **Never** commit unless explicitly asked by the user
-
-## Pre-Commit Quality Checklist
-
-Before committing, ensure all of the following:
-
-- [ ] Commit message is prefixed with `[AI]`
-- [ ] `yarn typecheck` passes
-- [ ] `yarn lint:fix` has been run
-- [ ] Relevant tests pass
-- [ ] User-facing strings are translated
-- [ ] Code style conventions followed (see `AGENTS.md` for full style guide)
+This file lists the PR and commit rules you have to apply yourself.
 
 ## Pull Request Rules
 
-### [AI] Prefix Requirement
+### Draft PRs
 
-**ALL pull request titles MUST be prefixed with `[AI]`.** This is a mandatory requirement with no exceptions.
+Open a PR as a draft while the work is still in progress, and mark it ready for
+review once it is done.
 
-**Examples:**
+### PR description
 
-- `[AI] Fix type error in account validation`
-- `[AI] Add support for new transaction categories`
-- `Fix type error in account validation` (MISSING PREFIX - NOT ALLOWED)
+Use the PR template (`.github/PULL_REQUEST_TEMPLATE.md`) as the body and keep
+every heading. A hook checks the body when you create the PR through the
+GitHub MCP tool, and CI checks it on the PR itself however it was created.
 
-The `"AI generated"` label is applied automatically to any PR whose title starts with `[AI]`, so there is nothing extra to do — and outside contributors cannot apply labels anyway.
+- **Leave the "Human Summary" section empty and every box in the "Checklist"
+  section unchecked.** The human author writes the summary in their own words and ticks
+  the checklist; CI fails the PR until the summary is filled in.
+- **You may write the "Description" and "Testing" sections**, but keep them to
+  150 words in total. "Description" says what changed. "Testing" is numbered
+  steps a maintainer can follow to see the change for themselves — where to go,
+  what to click or run, what they should see — not a list of the commands you
+  ran.
 
-### PR Template: Do Not Fill In
+### Proof is mandatory
 
-- **NEVER fill in the PR template** (`.github/PULL_REQUEST_TEMPLATE.md`). Leave all blank spaces and placeholder comments as-is. Humans are expected to fill in the Description, Related issue(s), Testing, and Checklist sections.
-- **Exception**: If a human **explicitly asks** you to fill out the PR template, then fill it out **in Chinese**, using Chinese characters (简体中文) for all content you add.
+**Every PR that changes app code must prove that it works** in the "Proof"
+section, so maintainers do not have to test it by hand. Follow the
+`proving-actual-changes` skill
+(`.claude/skills/proving-actual-changes/SKILL.md`).
 
-## Quick-Reference Workflow
+## Do not create GitHub issues
 
-Follow these steps when committing and creating PRs:
+**Agents must never create GitHub issues.** Filing an issue is a human
+decision — neither the GitHub MCP tools (`issue_write` with method `create`)
+nor the `gh` CLI (`gh issue create`) may be used to open one; agent hooks
+block both. If you believe an issue should exist, share the proposed title
+and body with the user and let them file it. Updating existing issues (and
+commenting on them) remains allowed.
 
-1. Make your changes
-2. Run `yarn typecheck` — fix any errors
-3. Run `yarn lint:fix` — fix any remaining lint errors
-4. Run relevant tests (`yarn test` for all, or workspace-specific)
-5. Stage files and commit with `[AI]` prefix — do not skip hooks
-6. When creating a PR:
-   - Use `[AI]` prefix in the title (the `"AI generated"` label is auto-applied based on this prefix)
-   - Leave the PR template blank (do not fill it in)
+## GitHub comment, review and issue prefix
+
+**Prefix everything you post to GitHub with the robot emoji 🤖** — pull-request
+and issue comments, pull-request reviews (including inline review comments), and
+the title and body of issues you edit. This keeps agent-authored content
+visibly marked. PR titles and commit messages take no prefix.
+
+Write the text normally; just make sure 🤖 is the first character (for issues,
+on both the title and the body).
+
+This applies only to comments **you** author — bots like CodeRabbit post under
+their own identity and are not affected.

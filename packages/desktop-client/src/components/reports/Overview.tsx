@@ -64,43 +64,37 @@ import { CustomReportListCards } from './reports/CustomReportListCards';
 import { FormulaCard } from './reports/FormulaCard';
 import { MarkdownCard } from './reports/MarkdownCard';
 import { MissingReportCard } from './reports/MissingReportCard';
+import { MonteCarloCard } from './reports/monte-carlo/MonteCarloCard';
 import { NetWorthCard } from './reports/NetWorthCard';
 import { SankeyCard } from './reports/SankeyCard';
 import { SpendingCard } from './reports/SpendingCard';
 import { SummaryCard } from './reports/SummaryCard';
 
-function isCustomReportWidget(
-  widget: DashboardWidgetEntity,
-): widget is CustomReportWidget {
-  return widget.type === 'custom-report';
-}
-
 function getWidgetMinHeight(widget: DashboardWidgetEntity) {
-  if (
-    isCustomReportWidget(widget) ||
-    widget.type === 'markdown-card' ||
-    widget.type === 'formula-card'
-  ) {
-    return 1;
+  switch (widget.type) {
+    case 'custom-report':
+    case 'markdown-card':
+    case 'formula-card':
+      return 1;
+    case 'sankey-card':
+      return 3;
+    default:
+      return 2;
   }
-
-  if (widget.type === 'sankey-card') {
-    return 3;
-  }
-
-  return 2;
 }
 
 function getWidgetMinWidth(widget: DashboardWidgetEntity) {
-  if (widget.type === 'formula-card') {
-    return 1;
+  switch (widget.type) {
+    case 'formula-card':
+      return 1;
+    case 'custom-report':
+    case 'markdown-card':
+    case 'cash-flow-card':
+    case 'summary-card':
+      return 2;
+    default:
+      return 3;
   }
-
-  if (isCustomReportWidget(widget) || widget.type === 'markdown-card') {
-    return 2;
-  }
-
-  return 3;
 }
 
 type OverviewProps = {
@@ -114,6 +108,7 @@ export function Overview({ dashboard }: OverviewProps) {
   const firstDayOfWeekIdx = _firstDayOfWeekIdx || '0';
   const budgetAnalysisReportEnabled = useFeatureFlag('budgetAnalysisReport');
   const balanceForecastReportEnabled = useFeatureFlag('balanceForecastReport');
+  const monteCarloReportEnabled = useFeatureFlag('monteCarloReport');
 
   const formulaMode = useFeatureFlag('formulaMode');
 
@@ -303,7 +298,7 @@ export function Overview({ dashboard }: OverviewProps) {
     });
   };
 
-  const onExport = () => {
+  const onExport = async () => {
     const data = {
       version: 1,
       widgets: desktopLayout.map(item => {
@@ -313,7 +308,7 @@ export function Overview({ dashboard }: OverviewProps) {
           throw new Error(`Unable to query widget: ${item.i}`);
         }
 
-        if (isCustomReportWidget(widget)) {
+        if (widget.type === 'custom-report') {
           const customReport = customReportMap.get(widget.meta.id);
 
           if (!customReport) {
@@ -332,11 +327,22 @@ export function Overview({ dashboard }: OverviewProps) {
       }),
     } satisfies ExportImportDashboard;
 
-    void window.Actual.saveFile(
-      JSON.stringify(data, null, 2),
-      'dashboard.json',
-      t('Export Dashboard'),
-    );
+    try {
+      await window.Actual.saveFile(
+        JSON.stringify(data, null, 2),
+        'dashboard.json',
+        t('Export Dashboard'),
+      );
+    } catch {
+      dispatch(
+        addNotification({
+          notification: {
+            type: 'error',
+            message: t('Failed to export the dashboard file.'),
+          },
+        }),
+      );
+    }
   };
 
   const importDashboardPageMutation = useImportDashboardPageMutation();
@@ -612,6 +618,14 @@ export function Overview({ dashboard }: OverviewProps) {
                                   },
                                 ]
                               : []),
+                            ...(monteCarloReportEnabled
+                              ? [
+                                  {
+                                    name: 'monte-carlo-card' as const,
+                                    text: t('Monte Carlo analysis'),
+                                  },
+                                ]
+                              : []),
                             {
                               name: 'markdown-card' as const,
                               text: t('Text widget'),
@@ -693,7 +707,7 @@ export function Overview({ dashboard }: OverviewProps) {
                                 void onResetDashboard();
                                 break;
                               case 'export':
-                                onExport();
+                                void onExport();
                                 break;
                               case 'import':
                                 void onImport();
@@ -905,6 +919,16 @@ export function Overview({ dashboard }: OverviewProps) {
                         ) : widget.type === 'sankey-card' &&
                           sankeyFeatureFlag ? (
                           <SankeyCard
+                            widgetId={item.i}
+                            isEditing={isEditing}
+                            meta={widget.meta}
+                            onMetaChange={newMeta =>
+                              onMetaChange(item, newMeta)
+                            }
+                          />
+                        ) : widget.type === 'monte-carlo-card' &&
+                          monteCarloReportEnabled ? (
+                          <MonteCarloCard
                             widgetId={item.i}
                             isEditing={isEditing}
                             meta={widget.meta}

@@ -4,6 +4,7 @@ import { normalizeFlagToShortcode } from '@actual-app/core/shared/emoji';
 import type { Query } from '@actual-app/core/shared/query';
 import { debounce } from 'es-toolkit/compat';
 
+import { useFormat } from '#hooks/useFormat';
 import * as queries from '#queries';
 
 type UseTransactionsSearchProps = {
@@ -62,6 +63,7 @@ export function useTransactionsSearch({
   delayMs = 150,
 }: UseTransactionsSearchProps): UseTransactionsSearchResult {
   const [isSearching, setIsSearching] = useState(false);
+  const currencySymbol = useFormat().currency.symbol;
 
   const updateQueryRef = useRef(updateQuery);
   updateQueryRef.current = updateQuery;
@@ -82,13 +84,14 @@ export function useTransactionsSearch({
               previousQuery,
               searchText,
               dateFormat,
+              currencySymbol,
               getMobileFlagSearchTerms(searchText),
             ),
           );
           setIsSearching(true);
         }
       }, delayMs),
-    [dateFormat, delayMs],
+    [currencySymbol, dateFormat, delayMs, resetQueryRef, updateQueryRef],
   );
 
   useEffect(() => {

@@ -15,16 +15,20 @@ The easiest way to install a custom theme is to choose one from the catalog:
 
 Themes in the catalog are hosted on GitHub and are automatically fetched when you select them. Each theme shows a color palette preview (6 colors in a 3x2 grid) and includes a link to its source repository.
 
-### Installing a Theme by Pasting CSS
+### Applying Custom CSS Overrides
 
-You can also install a custom theme by pasting CSS directly:
+You can also customize your colors by pasting CSS directly:
 
 1. Go to **Settings** → **Themes** → **Custom theme**
-2. Scroll down to the "or paste CSS directly" section
+2. Scroll down to the **Additional CSS overrides** section
 3. Paste your theme CSS into the text area
 4. Click **Apply**
 
-The CSS will be validated before installation. If there are any errors, they will be displayed below the text area.
+The CSS will be validated before it is applied. If there are any errors, they will be displayed below the text area.
+
+These overrides apply on top of every theme, including **Light**, **Dark**, **Midnight**, and both modes of **System default**. Switching themes does not clear your overrides.
+
+The **Custom CSS is active** button below the theme selectors opens the editor with your saved CSS. To remove the overrides, clear the text area and click **Apply**.
 
 ## Publishing Custom Themes
 
@@ -62,15 +66,38 @@ Example using variables:
 }
 ```
 
+### Changing the Accent Color
+
+The accent is the color of primary buttons, links, checkboxes, the outline of a focused input, selected rows and the selected item in the sidebar. You can change all of them by setting one variable:
+
+```css
+:root {
+  --color-accent: #0a7d5a;
+}
+```
+
+Actual works out the related colors from the accent and from your theme's `--color-tableBackground`, `--color-pageBackground` and `--color-mobilePageBackground`, so text and buttons stay readable on your backgrounds:
+
+- `--color-accentContrast` - Text and icons on an accent fill
+- `--color-accentHover` - Hovered accent fill
+- `--color-accentText` - The accent used as text, such as links
+- `--color-accentBorder` - Selected outlines and focus rings
+- `--color-accentSubtle` - Tinted background for selected rows and pills
+- `--color-accentSubtleText` - Accent text on the tinted background
+
+You can set any of these yourself. Actual keeps your value and only works out the ones you leave out. The tinted background and its text are a pair, so if you set `--color-accentSubtle`, also set `--color-accentSubtleText` to a color that is readable on it. A more specific variable, such as `--color-buttonPrimaryBackground`, still takes priority over the accent for the thing it styles.
+
+Accent text that sits on its own background, such as the selected sidebar item on `--color-sidebarBackground`, is worked out against that background. The text on the selected day in the date picker, `--color-calendarSelectedText`, is white when white is readable on `--color-calendarSelectedBackground` and black when it is not. A partly transparent `--color-calendarSelectedBackground` is measured as it appears over `--color-calendarBackground`.
+
 ### Available CSS Variables
 
-Custom themes can override any of the CSS variables defined in Actual's base themes. These variables correspond to the theme color keys found in the theme files:
-
-- `packages/desktop-client/src/style/themes/light.ts`
-- `packages/desktop-client/src/style/themes/dark.ts`
-- `packages/desktop-client/src/style/themes/midnight.ts`
+Custom themes can override any of the CSS variables defined in Actual's base themes. These variables correspond to the token names in the theme source file, `packages/component-library/src/themes/source/colors.ts`.
 
 Common variables include:
+
+**Accent Colors:**
+
+- `--color-accent` - Primary buttons, links, focus rings and selection. See [Changing the Accent Color](#changing-the-accent-color)
 
 **Page Colors:**
 

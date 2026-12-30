@@ -5,8 +5,7 @@
 // has a migration of its own pending). Keeping fork columns out of
 // `__migrations__` lets fork budgets open in any stock release and
 // keeps upstream's migration list untouched across syncs. See #25.
-import type { Database } from '@jlongster/sql.js';
-
+import type { Database } from '#platform/server/sqlite';
 import * as sqlite from '#platform/server/sqlite';
 
 // The id fork releases up to v26.8.1.1 recorded when they added the

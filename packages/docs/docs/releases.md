@@ -1,5 +1,525 @@
 # Release Notes
 
+## 26.11.0
+
+Release date: 2026-11-01
+
+This release includes automatic bank syncing, reports grouped by tags, and more customisable navigation, as well as numerous other fixes.
+
+- Sync linked bank accounts automatically at a chosen interval while Actual is open
+- Group custom reports by tags and choose which tags to include
+- Show, hide, and reorder sidebar pages, and choose your start page
+- Support for per-budget SimpleFIN credentials
+- Optimizations for performance and memory usage on large budget
+- Experimental: Add investment phases and a pot balances chart to the [Monte Carlo analysis report](./experimental/monte-carlo-analysis.md)
+
+:::warning Breaking changes
+
+- If you're running your own custom SimpleFIN bridge on a private network address, you must now configure the [server allowlist](./config/index.md#actual_simplefin_allowed_networks-configjson-simplefinallowednetworks) to prevent SSRF attacks. (If you don't know what this means, it probably doesn't apply to you.)
+- As of this release we are no longer publishing standalone `.flatpak` downloads on the release page. You can still use Flathub or the AppImage on Linux.
+
+:::
+
+**Docker Tag: 26.11.0**
+
+<!-- release-notes:auto-generated -->
+
+#### Features
+
+- [#9312](https://github.com/actualbudget/actual/pull/9312) Add the Porcelain theme to the custom theme catalog — thanks @tostasmistas
+- [#9032](https://github.com/actualbudget/actual/pull/9032) Add South African Rand (ZAR) to the currency picker. — thanks @bvdwalt
+- [#8744](https://github.com/actualbudget/actual/pull/8744) Add a setting to sync linked bank accounts automatically at a chosen interval — thanks @emilgeo
+- [#8998](https://github.com/actualbudget/actual/pull/8998) The API's `runBankSync` now tells you what the sync did, so tools built on it can stay quiet when nothing new arrived and speak up when transactions are waiting. — thanks @agigante80
+- [#9193](https://github.com/actualbudget/actual/pull/9193) Add a setting to choose which pages appear in the sidebar, their order and the page Actual opens on — thanks @matt-fidd
+- [#9233](https://github.com/actualbudget/actual/pull/9233) Add investment phases to Monte Carlo pots so a pot's allocation and fees can change with age — thanks @MikesGlitch
+- [#8948](https://github.com/actualbudget/actual/pull/8948) Group custom reports by tags, with the option to choose which tags to include. — thanks @jfdoming
+
+#### Enhancements
+
+- [#9119](https://github.com/actualbudget/actual/pull/9119) Add the Bangladeshi Taka to the list of available currencies — thanks @emilgeo
+- [#9256](https://github.com/actualbudget/actual/pull/9256) Add the Norwegian Krone to the list of available currencies — thanks @mirfire
+- [#9109](https://github.com/actualbudget/actual/pull/9109) Add Tanzanian Shilling (TZS) currency — thanks @ierique
+- [#9257](https://github.com/actualbudget/actual/pull/9257) Allow hiding reconciled transactions from "All Accounts" view (desktop & mobile) — thanks @ilia-novikov
+- [#9020](https://github.com/actualbudget/actual/pull/9020) Add `getScheduleDates` to the API to list the dates a schedule falls on — thanks @agigante80
+- [#9129](https://github.com/actualbudget/actual/pull/9129) Add support to choose a Zero-Based y-axis or auto-generated y-axis in the balance forecast screen and widget. — thanks @rjinnette
+- [#9083](https://github.com/actualbudget/actual/pull/9083) Hold the calculator's backspace button to delete continuously. — thanks @Hrushikesh-ramilla
+- [#9281](https://github.com/actualbudget/actual/pull/9281) Show budget goal progress in the category balance menu, and add an option to fund an underfunded goal from To Budget, up to what is left to budget that month — thanks @mattm4444
+- [#9176](https://github.com/actualbudget/actual/pull/9176) Speed up resetting the budget cache and remove outdated entries from it — thanks @mbrevda
+- [#9178](https://github.com/actualbudget/actual/pull/9178) Speed up opening large budgets in the browser — thanks @mbrevda
+- [#9143](https://github.com/actualbudget/actual/pull/9143) Make resetting the budget cache much faster on large budgets — thanks @youngcw
+- [#9174](https://github.com/actualbudget/actual/pull/9174) Speed up saving the budget cache when opening large budgets — thanks @mbrevda
+- [#9122](https://github.com/actualbudget/actual/pull/9122) Speed up opening a budget after downloading, importing, or resetting the cache — thanks @mbrevda
+- [#8778](https://github.com/actualbudget/actual/pull/8778) Show the reason GoCardless rejected a request (such as an IP block or a rate limit) when loading the bank list fails, instead of always blaming misconfigured credentials. — thanks @zannis
+- [#9127](https://github.com/actualbudget/actual/pull/9127) Show menus on mobile as bottom sheets — thanks @matt-fidd
+- [#9101](https://github.com/actualbudget/actual/pull/9101) Add a historical return model to the Monte Carlo report that replays blocks of consecutive real years — thanks @MikesGlitch
+- [#9158](https://github.com/actualbudget/actual/pull/9158) Add a pot balances chart to the Monte Carlo report showing what each pot is worth at the end of every year — thanks @MikesGlitch
+- [#9084](https://github.com/actualbudget/actual/pull/9084) Make the Notifications page easier to read, with collapsible lists of changes that work from the keyboard — thanks @MikesGlitch
+- [#9175](https://github.com/actualbudget/actual/pull/9175) Allow clicking a custom report split by interval to view that interval's transactions — thanks @RandomSpaceship
+- [#9202](https://github.com/actualbudget/actual/pull/9202) Allow cash flow and summary dashboard cards to be resized narrower — thanks @RandomSpaceship
+- [#8717](https://github.com/actualbudget/actual/pull/8717) Use everyday amounts instead of cents in rule formulas — thanks @youngcw
+- [#9112](https://github.com/actualbudget/actual/pull/9112) Redesign the settings pages as grouped rows with shorter descriptions — thanks @matt-fidd
+- [#9110](https://github.com/actualbudget/actual/pull/9110) Move payees, rules, bank sync and tags from the sidebar into the settings page, which now has its own navigation — thanks @StephenBrown2 & @matt-fidd
+- [#9245](https://github.com/actualbudget/actual/pull/9245) Require server administrators to explicitly allow private SimpleFIN bridges in the server configuration. — thanks @jfdoming
+- [#9214](https://github.com/actualbudget/actual/pull/9214) Allow separate SimpleFIN credentials for each budget. — thanks @jfdoming
+- [#9115](https://github.com/actualbudget/actual/pull/9115) Experimental sidebar: remove the budget name/switch/settings dropdown in the header — thanks @matt-fidd
+- [#9123](https://github.com/actualbudget/actual/pull/9123) Make number cards adapt more smoothly when resizing the screen. — thanks @aelxxs
+- [#9247](https://github.com/actualbudget/actual/pull/9247) Show Swiss franc amounts with the official "CHF" abbreviation instead of "Fr." — thanks @zotabee
+
+#### Bugfixes
+
+- [#8355](https://github.com/actualbudget/actual/pull/8355) Fix Enable Banking HypoVereinsbank authentication routing to personal banking portal and resolve data access errors — thanks @cakallie
+- [#8950](https://github.com/actualbudget/actual/pull/8950) Allow clicking to place the cursor when renaming a category in Firefox — thanks @costajohnt
+- [#9189](https://github.com/actualbudget/actual/pull/9189) Fix editing notes or account on mobile after a split rule runs, which previously triggered an internal error. — thanks @junaidkhan80121
+- [#9205](https://github.com/actualbudget/actual/pull/9205) Preserve the category when making a transfer between on-budget and off-budget accounts — thanks @devilking7x
+- [#9258](https://github.com/actualbudget/actual/pull/9258) Fix `api.updateCategory` and `api.updateCategoryGroup` throwing a TypeError on partial updates that omit the name — thanks @junaidkhan80121
+- [#9307](https://github.com/actualbudget/actual/pull/9307) Keep the category and amount of a split transaction's child when updating some of its fields through the API — thanks @aloki-alok
+- [#9014](https://github.com/actualbudget/actual/pull/9014) Fix budget files being left half-written if saving fails or the desktop app or sync server crashes mid-save — thanks @laforcem
+- Prevent certain Commerzbank payee names from stalling transaction imports. — thanks @jfdoming
+- [#9135](https://github.com/actualbudget/actual/pull/9135) Fix CSV import that merged a new transaction into an existing one with the same amount after you unchecked a matched row. — thanks @kikoval
+- [#9056](https://github.com/actualbudget/actual/pull/9056) Keep loading off-screen dashboard widgets after toggling "Edit Dashboard" — thanks @YasinzHyper
+- [#9266](https://github.com/actualbudget/actual/pull/9266) Prevent per-budget bank sync credential reuse after a budget is deleted — thanks @jfdoming
+- Keep sign-in and bank connection credentials out of server request logs. — thanks @jfdoming
+- [#9142](https://github.com/actualbudget/actual/pull/9142) Fix the day count moving out of place when revealed in the Age of Money report with privacy mode enabled — thanks @samaluk
+- [#9128](https://github.com/actualbudget/actual/pull/9128) Fix balances moving out of place when revealed in the Balance Forecast report with privacy mode enabled — thanks @samaluk
+- [#9131](https://github.com/actualbudget/actual/pull/9131) Fix high memory use in the browser after opening a large budget — thanks @mbrevda
+- [#8910](https://github.com/actualbudget/actual/pull/8910) Prevent the custom CSS indicator from overlapping theme selectors when using System default. — thanks @femedici
+- [#9296](https://github.com/actualbudget/actual/pull/9296) Fix error when disabling the date Excel formula. — thanks @UnderKoen
+- [#9046](https://github.com/actualbudget/actual/pull/9046) Prevent duplicate transactions when Enable Banking repeats a continuation key during pagination — thanks @Guo-Yixin
+- [#9204](https://github.com/actualbudget/actual/pull/9204) Fix Enable Banking imports selecting the account holder as the payee when the counterparty name is missing, using the transaction description as a fallback instead. — thanks @anuragverma57
+- [#9286](https://github.com/actualbudget/actual/pull/9286) Fixes an edge case where very small budgets exported from the desktop app could not be reimported. — thanks @StephenBrown2
+- [#9001](https://github.com/actualbudget/actual/pull/9001) When fuzzy matching bank candidates, prefer a candidate that has not already been linked in a previous sync — thanks @ahawkins318
+- [#9088](https://github.com/actualbudget/actual/pull/9088) Fix GoCardless bank sync failing with a generic error when the server's access token is no longer accepted — thanks @matt-fidd
+- [#9311](https://github.com/actualbudget/actual/pull/9311) Fix the iOS mobile app getting stuck on the splash screen and the page header being hidden behind the notch — thanks @MatissJanis
+- [#9098](https://github.com/actualbudget/actual/pull/9098) Fix live spending reports not moving to the current month when the month changes — thanks @youngcw
+- [#9213](https://github.com/actualbudget/actual/pull/9213) Fix moving a category to another group with drag and drop on the mobile budget page — thanks @jkugsiya
+- [#9192](https://github.com/actualbudget/actual/pull/9192) Fix category learning for transactions entered or edited on mobile — thanks @kikoval
+- [#8926](https://github.com/actualbudget/actual/pull/8926) Fix clearing the payee when editing a transaction on mobile — thanks @danielnieto
+- [#9107](https://github.com/actualbudget/actual/pull/9107) Fix the wrong running balance on the oldest shown transaction on mobile when reconciled transactions are hidden — thanks @kikoval
+- [#9252](https://github.com/actualbudget/actual/pull/9252) Monte carlo - Fix the run summary misstating what a withdrawal rule change moved spending from — thanks @MikesGlitch
+- [#9272](https://github.com/actualbudget/actual/pull/9272) Fix multi-tab hand-over: a budget created in one tab is shared with tabs opened later, and requests made while a tab takes over the budget no longer fail — thanks @MikesGlitch
+- [#9141](https://github.com/actualbudget/actual/pull/9141) Fix amounts moving out of place when revealed in the Net Worth report with privacy mode enabled — thanks @samaluk
+- [#9164](https://github.com/actualbudget/actual/pull/9164) Monte carlo - Fix amount and number fields bouncing focus when tabbing through them quickly — thanks @MikesGlitch
+- [#9021](https://github.com/actualbudget/actual/pull/9021) Prevent invalid repeating budget automations from freezing the budget. — thanks @mattm4444
+- [#9125](https://github.com/actualbudget/actual/pull/9125) Fix selecting the running balance text on the account page — thanks @kikoval
+- [#8951](https://github.com/actualbudget/actual/pull/8951) Post scheduled transactions that automatically add a transaction on their due date, even when the schedule was created or edited later the same day — thanks @galshir
+- [#9191](https://github.com/actualbudget/actual/pull/9191) Fix new and edited schedules skipping a weekend date that moves to the next weekday — thanks @agigante80
+- [#8824](https://github.com/actualbudget/actual/pull/8824) Fix `#template schedule` underfunding a category when the schedule repeats every N days or weeks and N spans more than a month — thanks @arbelonson-source
+- [#9219](https://github.com/actualbudget/actual/pull/9219) Fix renaming an account or group in the redesigned sidebar closing when pressing the arrow keys — thanks @junyuanz1
+- [#9351](https://github.com/actualbudget/actual/pull/9351) Fix SimpleFIN connection failures on recent nightly builds — thanks @jfdoming
+- [#9318](https://github.com/actualbudget/actual/pull/9318) Exclude income from the budgeted spending total in Spending Analysis when using Tracking Budget. — thanks @emadleo13
+- [#8968](https://github.com/actualbudget/actual/pull/8968) Fix the desktop app getting stuck on "Loading global preferences" when installed from the Microsoft Store — thanks @MikesGlitch
+- [#8963](https://github.com/actualbudget/actual/pull/8963) Show a clear error message and configuration prompt when GoCardless credentials are missing instead of an internal error — thanks @Marshmellow31
+- [#9156](https://github.com/actualbudget/actual/pull/9156) Align the Gruvbox Light and Dark catalog previews with the updated theme palettes. — thanks @Dakyne
+- [#9265](https://github.com/actualbudget/actual/pull/9265) Fix HTTPS key and certificate environment variables when newlines are written as `\n` — thanks @spa77k
+- [#9080](https://github.com/actualbudget/actual/pull/9080) Allow translators to translate the news "Post" badge and the update "notes" link separately from the rule stage and notes field — thanks @piyush97
+- [#9100](https://github.com/actualbudget/actual/pull/9100) Fix imported amounts being read without their decimal point when a currency symbol or code follows the number — thanks @YasinzHyper
+- [#8792](https://github.com/actualbudget/actual/pull/8792) Keep explicitly cleared fields (e.g. a pre-assigned category) empty while entering a new transaction instead of letting rules immediately re-fill them. — thanks @bsmarsh333
+- [#8977](https://github.com/actualbudget/actual/pull/8977) Keep the filter on the mobile payees and rules lists when opening and leaving a payee or rule. — thanks @mnil
+- [#8894](https://github.com/actualbudget/actual/pull/8894) Keep keyboard focus on the parent payment field when splitting a new transaction, and move to the first split line when tabbing past the parent row — thanks @Yahiro025
+- [#9154](https://github.com/actualbudget/actual/pull/9154) Stop category learning from creating a rule when a "payee is one of" rule already sets the same category. — thanks @kikoval
+- [#9064](https://github.com/actualbudget/actual/pull/9064) Make the Reconciled toggle work when editing a transaction on mobile, so a reconciled transaction can be unlocked, and match its size to the Cleared toggle. — thanks @youngcw
+- [#9303](https://github.com/actualbudget/actual/pull/9303) Return to the accounts list with one tap on Back after reconciling an account on mobile. — thanks @AlejandroDeBlas
+- [#9041](https://github.com/actualbudget/actual/pull/9041) Preserve matching categories when importing transactions from QIF files — thanks @Soba101
+- [#9288](https://github.com/actualbudget/actual/pull/9288) Preserve disappearing split payees (in schedules) after posting transactions — thanks @AlzShaeri
+- [#8909](https://github.com/actualbudget/actual/pull/8909) Prevent new bank transactions from matching parts of an already matched split transaction — thanks @madesst
+- Prevent CSV text beginning with invisible byte-order marks from being interpreted as spreadsheet formulas. — thanks @jfdoming
+- Prevent downloaded and imported budgets from replacing unrelated local budgets. — thanks @jfdoming
+- [#9277](https://github.com/actualbudget/actual/pull/9277) Show reports added or changed on another device right away, instead of only after switching pages — thanks @youngcw
+- Require administrator permission to configure Enable Banking. — thanks @jfdoming
+- Prevent misleading web addresses from being treated as trusted desktop app pages. — thanks @jfdoming
+- Allow desktop links to open only web pages, and prevent network paths from opening through the file-manager action. — thanks @jfdoming
+- Block unsafe network address ranges when connecting to banking services, including when private-network access is enabled. — thanks @jfdoming
+- Sign out existing sessions when the server password changes. — thanks @jfdoming
+- End server sessions when signing out or shutting down a password-authenticated API client — thanks @jfdoming
+- [#9238](https://github.com/actualbudget/actual/pull/9238) Stop the rule editor from showing an error while a "matches" regex is still being typed — thanks @Apu-Emdad
+- [#9017](https://github.com/actualbudget/actual/pull/9017) Fix "payee is nothing" and "category is nothing" rule conditions not matching synced transactions that have no payee or category — thanks @YasinzHyper
+- [#9295](https://github.com/actualbudget/actual/pull/9295) Payments from income categories and deposits to categories now fall back to showing category name if Payee is missing — thanks @emiltb
+- [#8976](https://github.com/actualbudget/actual/pull/8976) Show the commit hash alongside the version number for edge/nightly builds, so it's possible to tell which commit is actually running — thanks @vatsanbalaji-ossagent
+- [#8917](https://github.com/actualbudget/actual/pull/8917) Fix the stacked bar report showing an unnecessary "..." when all spending categories were visible — thanks @bean-1129
+- [#9038](https://github.com/actualbudget/actual/pull/9038) Fix the tour's "To Budget" step pointing off screen when the current month is not displayed — thanks @YasinzHyper
+- Update dependencies to address security vulnerabilities, including compromised eMudhra certificates in the desktop app — thanks @jfdoming
+- Reject invalid password requests before processing them. — thanks @jfdoming
+- Require the current server password before changing it in settings. — thanks @jfdoming
+- [#9198](https://github.com/actualbudget/actual/pull/9198) Import YNAB4 month notes and category budget notes — thanks @StephenBrown2
+
+#### Maintenance
+
+- [#8783](https://github.com/actualbudget/actual/pull/8783) Add mobile e2e coverage for the transaction calendar report — thanks @zannis
+- [#9044](https://github.com/actualbudget/actual/pull/9044) Label possible low-quality pull requests using CodeRabbit slop detection — thanks @MikesGlitch
+- [#9002](https://github.com/actualbudget/actual/pull/9002) Add standard size presets to the shared UI components — thanks @flafleur
+- [#9183](https://github.com/actualbudget/actual/pull/9183) Add @tabedzki to the list of main contributors. — thanks @tabedzki
+- [#9280](https://github.com/actualbudget/actual/pull/9280) Send one sync instead of one per widget when rearranging the report dashboard, and run widget layout updates through the schema — thanks @youngcw
+- [#9179](https://github.com/actualbudget/actual/pull/9179) Update `brace-expansion` to 2.1.7 and 5.0.12 to address security advisories reported against the server image. — thanks @tabedzki
+- [#9244](https://github.com/actualbudget/actual/pull/9244) Bump various dependencies — thanks @matt-fidd
+- [#9298](https://github.com/actualbudget/actual/pull/9298) Bump Node.js and Electron — thanks @matt-fidd
+- [#9060](https://github.com/actualbudget/actual/pull/9060) Close WIP pull requests that have had no activity for two weeks — thanks @MikesGlitch
+- [#9140](https://github.com/actualbudget/actual/pull/9140) Harden the desktop app's Electron build options — thanks @MikesGlitch
+- [#8966](https://github.com/actualbudget/actual/pull/8966) Add Rauthy to the list of tested OpenID providers in the OpenID documentation — thanks @jonesfionn101-dotcom
+- [#8962](https://github.com/actualbudget/actual/pull/8962) Add the india2actual Indian bank statement converter to the community repositories docs — thanks @emilgeo
+- [#9171](https://github.com/actualbudget/actual/pull/9171) Add an AI Assistant Integrations (MCP) section to the community projects docs — thanks @bubbletroubles
+- [#9026](https://github.com/actualbudget/actual/pull/9026) Docs: list the MASH Ansible playbook under additional installation options. — thanks @spatterIight
+- [#9248](https://github.com/actualbudget/actual/pull/9248) Enable React Compiler and Vitest lint rules — thanks @matt-fidd
+- [#9186](https://github.com/actualbudget/actual/pull/9186) Point experimental feature feedback to GitHub issues instead of Discord, and link more docs pages to their feedback issue. — thanks @tabedzki
+- [#9139](https://github.com/actualbudget/actual/pull/9139) Fix the desktop startup logging test after changes to preferences loading. — thanks @jfdoming
+- [#9114](https://github.com/actualbudget/actual/pull/9114) Fix a flaky settings e2e test that could run before the light theme was applied — thanks @matt-fidd
+- [#9194](https://github.com/actualbudget/actual/pull/9194) Fix the dev server failing to build the loot-core backend on Windows because `yarn` cannot be spawned by name. — thanks @grzdev
+- [#9030](https://github.com/actualbudget/actual/pull/9030) Migrate the sync-server `app-sync` validation and error modules to TypeScript. — thanks @YasinzHyper
+- [#9203](https://github.com/actualbudget/actual/pull/9203) Prune Lage cache entries in CI so the cache stops growing indefinitely — thanks @matt-fidd
+- [#9221](https://github.com/actualbudget/actual/pull/9221) Stop publishing the standalone .flatpak for desktop releases. Linux users should install from Flathub or use the AppImage — thanks @MikesGlitch
+- [#8993](https://github.com/actualbudget/actual/pull/8993) Fix timing-dependent flakiness in the budget automations modal and the transaction notes tooltip e2e test — thanks @yury-s
+- [#9073](https://github.com/actualbudget/actual/pull/9073) Remove the npm warning about unknown `publishConfig` fields when publishing packages. — thanks @matt-fidd
+- [#8947](https://github.com/actualbudget/actual/pull/8947) Add calculation and storage support for splitting custom reports by tags. — thanks @jfdoming
+
+## 26.10.0
+
+Release date: 2026-10-02
+
+This release speeds up transaction editing, makes syncing more resilient to version mismatches, adds an in-app Notifications page, and introduces an experimental redesigned sidebar with account groups, as well as numerous other fixes.
+
+- Speeds up transaction editing, especially in larger budgets
+- Adds a [Notifications](./notifications.md) page to catch up on what's new in each release without leaving the app
+- Makes Actual more resilient to version mismatches, improving syncing between devices running different versions
+- Improves bank file imports, fixing accented letters (like é or ü) showing up garbled and supporting more CSV formats
+- Experimental: Adds a [redesigned sidebar](./experimental/redesigned-sidebar.md), based on the winning entry from the [sidenav design competition](../blog/sidenav-design-winner), that lets you organise accounts into groups, reorder them by drag and drop, and search them
+- Experimental: Adds income streams, a yearly cashflow chart, custom stocks/bonds/cash mixes and much more to the [Monte Carlo analysis report](./experimental/monte-carlo-analysis.md)
+- Experimental: Adds an option to show transfers in the spent view of the [Sankey report](./experimental/sankey-report.md)
+
+**Docker Tag: 26.10.0**
+
+<!-- release-notes:auto-generated -->
+
+#### Features
+
+- [#8832](https://github.com/actualbudget/actual/pull/8832) Experimental: Add the ability to organise accounts into custom groups — thanks @matt-fidd
+- [#8930](https://github.com/actualbudget/actual/pull/8930) Add the Karma theme to the custom theme catalog — thanks @sreetamdas
+- [#8892](https://github.com/actualbudget/actual/pull/8892) Redesign the account list in the experimental new sidebar with collapsible account groups, balances, net worth, and sync status indicators — thanks @matt-fidd
+- [#8974](https://github.com/actualbudget/actual/pull/8974) Support reordering accounts and groups and moving accounts between groups by drag and drop in the experimental new sidebar — thanks @matt-fidd
+- [#8882](https://github.com/actualbudget/actual/pull/8882) Add the experimental new sidebar shell with a redesigned header, navigation, and light theme support — thanks @matt-fidd
+- [#8780](https://github.com/actualbudget/actual/pull/8780) Add option to show transfers in Sankey spent view — thanks @emiltb
+- [#8802](https://github.com/actualbudget/actual/pull/8802) Add a Notifications panel that shows recent release highlights and announcements inside the app, which can be turned off in Settings — thanks @MikesGlitch
+
+#### Enhancements
+
+- [#8893](https://github.com/actualbudget/actual/pull/8893) The api can now set synced preferences, (eg. csv colum mappings for specific accounts) — thanks @Alex-J-Lopez
+- [#8969](https://github.com/actualbudget/actual/pull/8969) Add context menus and a balance history hover tooltip to accounts and groups in the experimental new sidebar — thanks @matt-fidd
+- [#8914](https://github.com/actualbudget/actual/pull/8914) Add account search to the experimental new sidebar — thanks @matt-fidd
+- [#9013](https://github.com/actualbudget/actual/pull/9013) Add a border between the redesigned sidebar and the main content in the light theme — thanks @x-rous
+- [#8866](https://github.com/actualbudget/actual/pull/8866) Suggest matching tags as you type # in the notes field when bulk editing transaction notes — thanks @Dreptschar
+- [#8877](https://github.com/actualbudget/actual/pull/8877) Add `mergeTransactions` to the API so integrations can merge two duplicate transactions — thanks @haimgel
+- [#8925](https://github.com/actualbudget/actual/pull/8925) Warn API and CLI users when synced changes from a newer version of Actual are waiting for an update — thanks @MatissJanis
+- [#8944](https://github.com/actualbudget/actual/pull/8944) Speed up saving transaction edits, especially on large budgets in the browser — thanks @MikesGlitch
+- [#8956](https://github.com/actualbudget/actual/pull/8956) Show a progress bar and the current stage while importing a budget from YNAB4 or nYNAB — thanks @StephenBrown2
+- [#8519](https://github.com/actualbudget/actual/pull/8519) Keep syncing working when other devices run a newer version of Actual — their changes appear once you update the app — thanks @MatissJanis
+- [#8557](https://github.com/actualbudget/actual/pull/8557) Add the new DateRange component in the FormulaCard — thanks @RonanPresle
+- [#8928](https://github.com/actualbudget/actual/pull/8928) Show a clear error in the desktop app, with the folder path and an option to pick another folder, when Actual can't create its data folder instead of loading forever — thanks @MikesGlitch
+- [#8988](https://github.com/actualbudget/actual/pull/8988) Make the Monte Carlo report respond faster when switching between the chart, cashflow and runs views — thanks @MikesGlitch
+- [#8903](https://github.com/actualbudget/actual/pull/8903) Add a cashflow chart to the Monte Carlo report showing yearly money in and out of your pots for a chosen scenario — thanks @MikesGlitch
+- [#8971](https://github.com/actualbudget/actual/pull/8971) Warn when a Monte Carlo contribution is larger than the income stream it is paid from — thanks @MikesGlitch
+- [#8881](https://github.com/actualbudget/actual/pull/8881) Monte Carlo: let pots use a custom stocks/bonds/cash allocation mix, and show each mix's measured historical return and volatility under the historical return models — thanks @MikesGlitch
+- [#8852](https://github.com/actualbudget/actual/pull/8852) Pair each simulated year with its actual historical inflation in the Monte Carlo historical return models — thanks @MikesGlitch
+- [#8955](https://github.com/actualbudget/actual/pull/8955) Add income streams to the Monte Carlo report — thanks @MikesGlitch
+- [#8847](https://github.com/actualbudget/actual/pull/8847) Name Monte Carlo pots after their linked account automatically, and list accounts in the same order as the sidebar — thanks @MikesGlitch
+- [#8863](https://github.com/actualbudget/actual/pull/8863) Explain how each year's withdrawal was calculated in the Monte Carlo run breakdown — thanks @MikesGlitch
+- [#8946](https://github.com/actualbudget/actual/pull/8946) Speed up editing transactions by only calculating the running balance when a rule uses it — thanks @MikesGlitch
+- [#8898](https://github.com/actualbudget/actual/pull/8898) Allow split rule formulas to read the parent transaction's notes, imported payee, payee, and account. — thanks @krzysztofwojt
+- [#8868](https://github.com/actualbudget/actual/pull/8868) Secrets can now be read from a file instead of being passed in an environment variable — thanks @ColinHebert
+
+#### Bugfixes
+
+- [#4985](https://github.com/actualbudget/actual/pull/4985) Fix issue where `To Budget` actions list does not show in Firefox after using one of `Hold for next month`, `Move to a category`, or `Cover from a category`. — thanks @terrylockett
+- [#8800](https://github.com/actualbudget/actual/pull/8800) Fix the CLI failing to push changes to end-to-end encrypted budgets — thanks @ivanovart
+- [#8973](https://github.com/actualbudget/actual/pull/8973) Fix YNAB4 import so non-transfer split children keep the parent transaction's payee. — thanks @costajohnt
+- [#8818](https://github.com/actualbudget/actual/pull/8818) Fixes a typo on the "Envelope Budgeting" page of the docs. — thanks @chris-t-jansen
+- [#8994](https://github.com/actualbudget/actual/pull/8994) Keep account group totals in the experimental new sidebar up to date after syncing transfers from another device — thanks @matt-fidd
+- [#9027](https://github.com/actualbudget/actual/pull/9027) Fix a rare freeze when saving a change in the browser — thanks @MikesGlitch
+- [#8913](https://github.com/actualbudget/actual/pull/8913) Fix special characters (ä, ö, ü) being garbled when importing CAMT bank files — thanks @P1tt187
+- [#8763](https://github.com/actualbudget/actual/pull/8763) Fix the budget category and group menus not opening after a rename until the page is reloaded — thanks @MannXo
+- [#8829](https://github.com/actualbudget/actual/pull/8829) Keep net worth reports stable while linked transfers cross reporting intervals — thanks @sambai-dev
+- [#8957](https://github.com/actualbudget/actual/pull/8957) Accept the "Sept" month abbreviation when parsing dates during CSV import — thanks @costajohnt
+- [#8924](https://github.com/actualbudget/actual/pull/8924) Fix CSV transaction import failing on UTF-16 encoded bank export files, automatically detect their byte order mark, and add a per-account encoding selector for less common encodings — thanks @flafleur
+- [#8911](https://github.com/actualbudget/actual/pull/8911) Keep custom report charts at a stable height when scrolling a long legend. — thanks @femedici
+- [#8798](https://github.com/actualbudget/actual/pull/8798) add vite-plugin-peggy workspace to sync-server.Dockerfile — thanks @ahawkins318
+- [#8811](https://github.com/actualbudget/actual/pull/8811) Rank exact payee matches above longer tied substring matches in autocomplete — thanks @J-LCRX
+- [#9071](https://github.com/actualbudget/actual/pull/9071) Fix the date picker not opening on mobile in recent versions of Chrome — thanks @MikesGlitch
+- [#8861](https://github.com/actualbudget/actual/pull/8861) Fix Monte Carlo withdrawal rules misbehaving when retirement starts after years of zero planned spending — thanks @MikesGlitch
+- [#8964](https://github.com/actualbudget/actual/pull/8964) Fix the Monte Carlo cashflow chart showing spending below the minimum spending floor in the years after a plan runs out — thanks @MikesGlitch
+- [#9003](https://github.com/actualbudget/actual/pull/9003) Fix light custom themes losing their sidebar colours in the experimental new sidebar — thanks @matt-fidd
+- [#9025](https://github.com/actualbudget/actual/pull/9025) Fix the app failing to start when opened offline in the browser — thanks @MikesGlitch
+- [#8874](https://github.com/actualbudget/actual/pull/8874) Fix corrupted accented characters when importing OFX/QFX files. — thanks @flafleur
+- [#8715](https://github.com/actualbudget/actual/pull/8715) Show daily and weekly report dates using your chosen date format — thanks @Divergent-Code
+- [#8854](https://github.com/actualbudget/actual/pull/8854) Fix schedules set to run before the weekend getting stuck on the same date and no longer posting — thanks @matt-fidd
+- [#8922](https://github.com/actualbudget/actual/pull/8922) Fix the browser theme colour staying at its fallback on startup or lagging behind theme changes. — thanks @tim-smart
+- [#8885](https://github.com/actualbudget/actual/pull/8885) For balance forecast report cards/widgets, use the granularity defined in the report (daily / monthly) instead of always monthly — thanks @carru
+- [#8801](https://github.com/actualbudget/actual/pull/8801) Keep automatically posted schedules visible as paid on the day they run instead of jumping straight to the next date — thanks @matt-fidd
+- [#8790](https://github.com/actualbudget/actual/pull/8790) Fix Sankey chart error in Budgeted mode when selecting months without data — thanks @emiltb
+- [#8706](https://github.com/actualbudget/actual/pull/8706) Prevent timestamp counter overflow when downloading a large sync. — thanks @StephenBrown2
+
+#### Maintenance
+
+- [#8834](https://github.com/actualbudget/actual/pull/8834) Add spacing presets for more consistent design — thanks @matt-fidd
+- [#8736](https://github.com/actualbudget/actual/pull/8736) Upgrade better-sqlite3 to v13 — thanks @matt-fidd
+- [#8808](https://github.com/actualbudget/actual/pull/8808) Update nanoid to address a security vulnerability. — thanks @tim-smart
+- [#8923](https://github.com/actualbudget/actual/pull/8923) Update vitest to address a security vulnerability. — thanks @MatissJanis
+- [#8833](https://github.com/actualbudget/actual/pull/8833) Fix flaky e2e test caused by dropped keystrokes — thanks @matt-fidd
+- [#8940](https://github.com/actualbudget/actual/pull/8940) Fix the getting started tips and tricks [help page](https://actualbudget.org/docs/getting-started/tips-tricks/#show-the-running-balance) to reflect new menu layout. — thanks @danielcovill
+- [#8916](https://github.com/actualbudget/actual/pull/8916) Merge the duplicate `Themes` and `themes` directories in the component library so the repository can be checked out on case-insensitive filesystems — thanks @youngcw
+- [#8851](https://github.com/actualbudget/actual/pull/8851) Migrate the create-folders sync-server migration to TypeScript. — thanks @barislabs
+- [#8842](https://github.com/actualbudget/actual/pull/8842) Rework the release cut automation to open PRs into the release branch instead of pushing directly, avoid monthly sync merge conflicts, and stop hotfix changelogs re-listing already-shipped notes — thanks @matt-fidd
+- [#8796](https://github.com/actualbudget/actual/pull/8796) Reorganize the documentation site navigation, adding a Community section, to make it easier for new users to find things — thanks @MikesGlitch
+- [#8979](https://github.com/actualbudget/actual/pull/8979) Retry nightly translation updates when another update is already in progress — thanks @jfdoming
+- [#9008](https://github.com/actualbudget/actual/pull/9008) Add feedback issue link to new sidebar experimental feature — thanks @matt-fidd
+- [#8884](https://github.com/actualbudget/actual/pull/8884) Stop posting PR welcome checklist on maintainer PRs — thanks @matt-fidd
+
+## 26.9.0
+
+Release date: 2026-09-01
+
+This release makes the transaction table customizable, adds an in-app tour for new users and a new experimental retirement report, as well as numerous other fixes.
+
+- Show, hide, and reorder columns in the transaction table with the new column manager
+- New users now experience an in-app tour that guides them through getting started
+- Rename a [tag](./transactions/tags.md) from the Tags page
+- A new Schedule button lets you schedule future-dated transactions, replacing the "Convert to Schedule" prompt
+- Reorder upcoming scheduled transactions by drag and drop
+- Experimental: Add a [Monte Carlo analysis report](./experimental/monte-carlo-analysis.md) that estimates how long your savings will last in retirement
+- Experimental: Add four more currencies (Israeli New Shekel, Macedonian Denar, Peruvian Sol, Uruguayan Peso)
+- Experimental: Formula reports can use BALANCE_OF, and formula editors now autocomplete loan and investment functions
+
+:::warning Breaking change
+
+This release updated the Node version for our container images to Node 24. This means that we are dropping support for 32-bit ARM in our Ubuntu images. If you are still using this platform, we'd recommend switching to the Alpine image (`:26.9.0-alpine`), which continues to be supported.
+
+:::
+
+**Docker Tag: 26.9.0**
+
+<!-- release-notes:auto-generated -->
+
+#### Features
+
+- [#8771](https://github.com/actualbudget/actual/pull/8771) Add the Palenight theme to the custom theme catalog — thanks @mafsi
+- [#8764](https://github.com/actualbudget/actual/pull/8764) Add backend support for grouping accounts into custom account groups — thanks @matt-fidd
+- [#8656](https://github.com/actualbudget/actual/pull/8656) Add an initial in-app tour to guide first-time users in getting started — thanks @matt-fidd
+- [#8551](https://github.com/actualbudget/actual/pull/8551) Add experimental Monte Carlo analysis report that estimates how long your savings will last in retirement — thanks @MikesGlitch
+- [#8752](https://github.com/actualbudget/actual/pull/8752) Rename a tag from the Tags page, updating the hashtag in every transaction note that uses it — thanks @tim-smart
+- [#8441](https://github.com/actualbudget/actual/pull/8441) Add Group column to the transaction list to show which category group each transaction belongs to — thanks @ngoc-minh-do
+
+#### Enhancements
+
+- [#8740](https://github.com/actualbudget/actual/pull/8740) Allow rules to match transactions by cleared status — thanks @matt-fidd
+- [#8705](https://github.com/actualbudget/actual/pull/8705) Add autocomplete and help text for loan and investment formula functions like IPMT, PPMT, NPER, and XNPV — thanks @youngcw
+- [#8716](https://github.com/actualbudget/actual/pull/8716) Add Macedonian Denar (MKD) to the list of available currencies. — thanks @Thelosophy
+- [#8773](https://github.com/actualbudget/actual/pull/8773) Add the Peruvian Sol to the list of available currencies — thanks @davidlitmanowicz
+- [#8607](https://github.com/actualbudget/actual/pull/8607) Add Current Quarter and Previous Quarter presets to report date ranges — thanks @ildyria
+- [#8638](https://github.com/actualbudget/actual/pull/8638) Add Uruguayan Peso (UYU) to the list of available currencies. — thanks @diecoscai
+- [#8722](https://github.com/actualbudget/actual/pull/8722) Allow selecting future months in the Budget Analysis report date range, so you can plan ahead. — thanks @tabedzki
+- [#8710](https://github.com/actualbudget/actual/pull/8710) Add a `payeeNameNormalization` option to the API's `importTransactions`, so payee names can be kept as supplied instead of always being title-cased. — thanks @haimgel
+- [#8591](https://github.com/actualbudget/actual/pull/8591) Allow the BALANCE_OF function to be used in formula reports — thanks @youngcw
+- [#8588](https://github.com/actualbudget/actual/pull/8588) Replace the "Convert to Schedule" prompt for future-dated transactions with a new "Schedule" button, which asks for confirmation only when the scheduled date falls beyond your upcoming length setting. You can also press Ctrl+Shift+Enter (Cmd+Shift+Enter on macOS) in the new transaction row to create a schedule. — thanks @CalebBurton
+- [#8559](https://github.com/actualbudget/actual/pull/8559) ILS currency added — thanks @mbrevda
+- [#8641](https://github.com/actualbudget/actual/pull/8641) Add yearly contributions to the Monte Carlo analysis report — thanks @MikesGlitch
+- [#8667](https://github.com/actualbudget/actual/pull/8667) Ask the browser to protect local budget data from being automatically deleted when disk space runs low — thanks @MatissJanis
+- [#8385](https://github.com/actualbudget/actual/pull/8385) Drag-and-drop reordering for upcoming scheduled transactions. — thanks @StephenBrown2
+- [#8583](https://github.com/actualbudget/actual/pull/8583) Fit the summary report on narrow screens — thanks @zannis
+- [#8580](https://github.com/actualbudget/actual/pull/8580) Add a column manager to the transaction table for showing, hiding, and reordering columns — thanks @MatissJanis
+- [#8645](https://github.com/actualbudget/actual/pull/8645) Payment, Deposit, and Balance columns in the account register now widen automatically to fit the longest amount — thanks @StephenBrown2
+- [#8454](https://github.com/actualbudget/actual/pull/8454) Add an opt-in checkbox under the date picker for transfer transactions to also update the date of the other side of the transfer — thanks @StephenBrown2
+- [#8759](https://github.com/actualbudget/actual/pull/8759) Notes which are long enough to be truncated in the transaction table can now be hovered over to show a tooltip with the full contents of the note. — thanks @DavidGrinberg
+
+#### Bugfixes
+
+- [#8523](https://github.com/actualbudget/actual/pull/8523) Fix crossover reports showing an infinite loading spinner when the budget has no accounts — thanks @MeGaurav4
+- [#8689](https://github.com/actualbudget/actual/pull/8689) Fix the Rule API default stage handling. — thanks @cakeni
+- [#8738](https://github.com/actualbudget/actual/pull/8738) GoCardless: use the merchant from the transaction description as the payee for Alior Bank card payments, instead of the account holder — thanks @marad
+- [#8603](https://github.com/actualbudget/actual/pull/8603) Report an error when changing the password on an instance with no password auth method configured, instead of reporting success without saving. — thanks @Gautamstar
+- [#8719](https://github.com/actualbudget/actual/pull/8719) Remove duplicate payees from rules after merging payees — thanks @SomSamantray
+- [#8733](https://github.com/actualbudget/actual/pull/8733) Fix an issue where an entered amount reset to zero when the Cleared icon was clicked while the amount field was focused. — thanks @ParaPsychic
+- [#8625](https://github.com/actualbudget/actual/pull/8625) Bank sync: show the correct bank name when two accounts at the same bank are connected through separate logins — thanks @junyuanz1
+- [#8750](https://github.com/actualbudget/actual/pull/8750) Fix bank sync setting an opening balance of 0 when a custom starting date is chosen without a custom starting balance — thanks @Islinger19
+- [#8765](https://github.com/actualbudget/actual/pull/8765) Fix the misformatted date picker when bulk editing transaction dates — thanks @zannis
+- [#8668](https://github.com/actualbudget/actual/pull/8668) Fix the Butterfly custom theme being listed as dark instead of light — thanks @youngcw
+- [#8570](https://github.com/actualbudget/actual/pull/8570) Fix category autocomplete keyboard selection to match the highlighted item — thanks @harshmathurx
+- [#8587](https://github.com/actualbudget/actual/pull/8587) Rules and filters using "category group" as a condition now correctly match live transactions during import and manual entry. — thanks @ReticentEclectic
+- [#8749](https://github.com/actualbudget/actual/pull/8749) Skip overspent categories when a named cleanup pool collects leftover funds, instead of moving their negative balance onto the other categories in the pool — thanks @Islinger19
+- [#8521](https://github.com/actualbudget/actual/pull/8521) Allow custom reports to be created in budgets without transactions — thanks @mestredosmagos314
+- [#8676](https://github.com/actualbudget/actual/pull/8676) Fix the formula card on the reports dashboard flickering between its value and a loading placeholder — thanks @youngcw
+- [#8609](https://github.com/actualbudget/actual/pull/8609) Show the schedule name in place of notes for upcoming scheduled transactions with no notes on mobile — thanks @youngcw
+- [#8732](https://github.com/actualbudget/actual/pull/8732) Fix the Monte Carlo analysis explanation incorrectly saying fees and taxes are ignored by the simulation — thanks @MikesGlitch
+- [#8658](https://github.com/actualbudget/actual/pull/8658) Show a deposit-appropriate payee placeholder on the mobile transaction entry form when the amount is an inflow — thanks @KesleyDavid
+- [#8756](https://github.com/actualbudget/actual/pull/8756) Fix a phantom overspent amount appearing after deleting a category that had money moved out of it — thanks @youngcw
+- [#8726](https://github.com/actualbudget/actual/pull/8726) Default new transaction amount filters to a positive value — thanks @JerryNee
+- [#8624](https://github.com/actualbudget/actual/pull/8624) Show the payee on upcoming/preview schedule rows that split into multiple categories instead of nothing — thanks @youngcw
+- [#8699](https://github.com/actualbudget/actual/pull/8699) Show upcoming split transfers as deposits in their destination accounts — thanks @JerryNee
+- [#8568](https://github.com/actualbudget/actual/pull/8568) Show a clearer error when SimpleFIN can't be reached while linking accounts, instead of wrongly reporting the token as invalid — thanks @matt-fidd
+- [#8648](https://github.com/actualbudget/actual/pull/8648) Return to login when a saved server session is no longer valid — thanks @rezanmz
+- [#8718](https://github.com/actualbudget/actual/pull/8718) Fix the "Update now" button getting stuck doing nothing, and show useful details instead of "[object Object]" on the startup error screen — thanks @MatissJanis
+- [#8801](https://github.com/actualbudget/actual/pull/8801) Keep automatically posted schedules visible as paid on the day they run instead of jumping straight to the next date — thanks @matt-fidd
+- [#8774](https://github.com/actualbudget/actual/pull/8774) Show the filtered transaction list (with a filters-applied badge) when tapping a report or budget category on mobile, instead of the unfiltered accounts screen — thanks @joelbrenstrum
+- [#8709](https://github.com/actualbudget/actual/pull/8709) Fix the Monte Carlo analysis configuration tabs and contributions table overflowing on small screens — thanks @MikesGlitch
+- [#8602](https://github.com/actualbudget/actual/pull/8602) Allow searching for 'Transfer: ' prefix on payees page — thanks @jfdoming
+
+#### Maintenance
+
+- [#8597](https://github.com/actualbudget/actual/pull/8597) Update PikaPods deployment cost in README — thanks @MAkcanca
+- [#8611](https://github.com/actualbudget/actual/pull/8611) Add GitHub action that sends a Discord notification when a new tag is pushed or a release is published — thanks @MatissJanis
+- [#8653](https://github.com/actualbudget/actual/pull/8653) Add design context files (PRODUCT.md and DESIGN.md) and hook wiring for the impeccable AI design skill — thanks @MatissJanis
+- [#8651](https://github.com/actualbudget/actual/pull/8651) Fix agent hook scripts to show a clear, actionable error when jq is missing instead of a misleading parse error or a silent skip — thanks @MatissJanis
+- [#8678](https://github.com/actualbudget/actual/pull/8678) Omit empty WHERE clauses from AQL instead of emitting a tautology placeholder — thanks @MatissJanis
+- [#8808](https://github.com/actualbudget/actual/pull/8808) Update nanoid to address a security vulnerability. — thanks @tim-smart
+- [#8753](https://github.com/actualbudget/actual/pull/8753) Compare pull request bundle sizes against the exact base commit — thanks @tim-smart
+- [#8573](https://github.com/actualbudget/actual/pull/8573) Wrap the mobile accounts list and category transactions pages in scoped error boundaries, so rendering errors show a recoverable fallback instead of crashing the whole app. — thanks @russlan23
+- [#8677](https://github.com/actualbudget/actual/pull/8677) Upsize Docker build runners — thanks @matt-fidd
+- [#8770](https://github.com/actualbudget/actual/pull/8770) Fix the desktop VRT update workflow failing to build native modules against Electron 43 — thanks @MikesGlitch
+- [#8572](https://github.com/actualbudget/actual/pull/8572) Fix feature request workflows by using the feature type — thanks @youngcw
+- [#8599](https://github.com/actualbudget/actual/pull/8599) Migrate the sync-server health-check script to TypeScript — thanks @anjupathak03
+- [#8784](https://github.com/actualbudget/actual/pull/8784) The nYNAB migration guide now explains why credit card payment categories can leave money in To Budget. — thanks @StephenBrown2
+- [#8711](https://github.com/actualbudget/actual/pull/8711) Add agent hooks that block AI agents from creating GitHub issues — thanks @MatissJanis
+- [#8650](https://github.com/actualbudget/actual/pull/8650) Run React Compiler on .js/.ts files (e.g. hooks) in addition to .jsx/.tsx — thanks @MatissJanis
+- [#8684](https://github.com/actualbudget/actual/pull/8684) Remove the agentic stop-hook (turn-end typecheck + test) from all agent platforms — thanks @MatissJanis
+- [#8539](https://github.com/actualbudget/actual/pull/8539) Decrease time after which a PR is considered stale — thanks @matt-fidd
+- [#8553](https://github.com/actualbudget/actual/pull/8553) Migrate packages/sync-server/src/util/title to TypeScript — thanks @shahidsarker
+- [#8769](https://github.com/actualbudget/actual/pull/8769) Upgrade the desktop Electron runtime from 41 to 43 — thanks @MikesGlitch
+- [#8604](https://github.com/actualbudget/actual/pull/8604) \[BREAKING CHANGE\] Update release artifacts to use Node.js 24 by default and drop Ubuntu image support for 32-bit ARM devices — thanks @jfdoming
+- [#8657](https://github.com/actualbudget/actual/pull/8657) Update vrt-update comment to reflect a more realistic time — thanks @matt-fidd
+
+## 26.8.1
+
+Release date: 2026-08-07
+
+This hotfix resolves some performance issues reported in 26.8.0 as well as some other minor bugs
+
+**Docker Tag: 26.8.1**
+
+<!-- release-notes:auto-generated -->
+
+#### Bugfixes
+
+- [#8628](https://github.com/actualbudget/actual/pull/8628) Fix intermittent app freezes with 100% CPU usage — thanks @matt-fidd
+- [#8662](https://github.com/actualbudget/actual/pull/8662) Fix context menu showing on multi-account views — thanks @matt-fidd
+- [#8663](https://github.com/actualbudget/actual/pull/8663) Fix the transaction list getting slower as a budget grows, especially when adding, clearing, or deleting transactions and when reconciling — thanks @youngcw
+- [#8616](https://github.com/actualbudget/actual/pull/8616) Restore the "Delete" option in the schedule row menu on the Schedules page — thanks @bzupnick
+
+#### Maintenance
+
+- [#8606](https://github.com/actualbudget/actual/pull/8606) Prevent context menu listeners from rebinding every render — thanks @youngcw
+
+## 26.8.0
+
+Release date: 2026-08-02
+
+This release promotes Age of Money and Payee Locations to stable features, improves onboarding and mobile bank sync setup, and adds day-level date ranges to reports, as well as numerous other fixes.
+
+- Age of Money report released as a first-party feature
+- [Payee Locations](../../docs/transactions/payee-locations) released as a first-party feature
+- Redesigned onboarding screens and a smoother first-account setup
+- Add account reconciliation on mobile
+- Set up bank sync providers and link accounts from the mobile Bank Sync page
+- Day-level date range selection in reports
+- Export Budget Analysis reports as CSV
+- The `@actual-app/api` package can now be used in browser context; allowing to build your own UI for Actual or custom tools - [demo - financial analysis](https://github.com/actualbudget/browser-app-demo)
+
+**Docker Tag: 26.8.0**
+
+<!-- release-notes:auto-generated -->
+
+#### Features
+
+- [#8540](https://github.com/actualbudget/actual/pull/8540) Promote the Age of Money report to a stable feature — thanks @youngcw
+- [#8511](https://github.com/actualbudget/actual/pull/8511) Promote Payee Locations to a stable feature. — thanks @MatissJanis
+
+#### Enhancements
+
+- [#7952](https://github.com/actualbudget/actual/pull/7952) Restore budget table scroll position when navigating back from the spent transactions view. — thanks @clintharris
+- [#8245](https://github.com/actualbudget/actual/pull/8245) Improve formula editors with visual badges and context-aware completions for queries, variables, budget fields, categories, and timeframes — thanks @lelemm
+- [#8316](https://github.com/actualbudget/actual/pull/8316) Allow bank sync credentials to be stored globally or for a specific budget file (currently only supported for Pluggy.ai). — thanks @lelemm
+- [#8380](https://github.com/actualbudget/actual/pull/8380) Add corrected installment dates for Pluggy credit card transactions, available as a mappable date field in bank sync settings. — thanks @lelemm
+- [#8436](https://github.com/actualbudget/actual/pull/8436) Added "4Rules Blurple - Dark" to the custom theme catalog; renamed "You Need A Dark Mode" to "4Rules Cyan - Dark". — thanks @distantvapor
+- [#8447](https://github.com/actualbudget/actual/pull/8447) Add Dracula and Alucard to the custom theme catalog. — thanks @lelemm
+- [#8414](https://github.com/actualbudget/actual/pull/8414) Add importBudget and exportBudget functions to the API for importing and exporting budget files directly — thanks @MatissJanis
+- [#8470](https://github.com/actualbudget/actual/pull/8470) Add a tooltip to the cleared column header explaining the transaction status icons — thanks @rtwfroody
+- [#8384](https://github.com/actualbudget/actual/pull/8384) Add ability to reconcile accounts on mobile — thanks @matt-fidd
+- [#8344](https://github.com/actualbudget/actual/pull/8344) Added button to mobile transaction edit to allow easier access to # in mobile, and added tags to demo budget — thanks @alecbakholdin
+- [#8295](https://github.com/actualbudget/actual/pull/8295) Add Thyrium to the custom theme catalog. — thanks @Carlisle96
+- [#8396](https://github.com/actualbudget/actual/pull/8396) Add Zero Dark to the custom theme catalog. — thanks @Deathblade666
+- [#8440](https://github.com/actualbudget/actual/pull/8440) Add tooltips to the theme, privacy, and server status icons in the top bar — thanks @tabedzki
+- [#8163](https://github.com/actualbudget/actual/pull/8163) Budget Analysis reports can now be exported as CSV — thanks @tabedzki
+- [#8164](https://github.com/actualbudget/actual/pull/8164) Budget analysis report: add "show hidden categories" option, group options into dropdown — thanks @tabedzki
+- [#8410](https://github.com/actualbudget/actual/pull/8410) The API can now read a budget's formatting preferences, such as its number and currency format. — thanks @MatissJanis
+- [#8515](https://github.com/actualbudget/actual/pull/8515) Use a month picker instead of a full date picker when choosing months in budget automations — thanks @matt-fidd
+- [#8496](https://github.com/actualbudget/actual/pull/8496) Improve the process to add a first account — thanks @matt-fidd
+- [#8356](https://github.com/actualbudget/actual/pull/8356) Shows label name of hovered stacked bar chart group even if the label would have been hidden in compact mode — thanks @dsmaugy
+- [#8495](https://github.com/actualbudget/actual/pull/8495) Redesign onboarding screens — thanks @matt-fidd
+- [#8106](https://github.com/actualbudget/actual/pull/8106) Improved context menu ergonomics under the hood — thanks @alecbakholdin
+- [#8552](https://github.com/actualbudget/actual/pull/8552) Update the iOS and Android app icons and launch screens to match the PWA — thanks @jfdoming
+- [#8497](https://github.com/actualbudget/actual/pull/8497) Allow setting up bank sync providers and linking accounts from the mobile Bank Sync page — thanks @matt-fidd
+- [#8427](https://github.com/actualbudget/actual/pull/8427) Add day-level date range selection to reports: the new date range picker lets you switch between picking whole months or exact days, and works the same in every browser — thanks @tabedzki, @rznn7, & @MatissJanis
+- [#8318](https://github.com/actualbudget/actual/pull/8318) Add Pluggy.ai settings support for configuring credentials on a specific budget file. — thanks @lelemm
+- [#8317](https://github.com/actualbudget/actual/pull/8317) Use per-budget-file credentials for Pluggy.ai bank sync. — thanks @lelemm
+- [#8391](https://github.com/actualbudget/actual/pull/8391) Support clicking on category groups in reports to see the filtered transactions — thanks @matt-fidd
+- [#8415](https://github.com/actualbudget/actual/pull/8415) Simplify the getCategories API to always return a flat list of categories. — thanks @MatissJanis
+- [#8437](https://github.com/actualbudget/actual/pull/8437) Common API failures now include a stable code so apps built on the API can show their own clear message for each kind of failure. — thanks @MatissJanis
+- [#8335](https://github.com/actualbudget/actual/pull/8335) Add performance indices for transactions table — thanks @alecbakholdin
+
+#### Bugfixes
+
+- [#8032](https://github.com/actualbudget/actual/pull/8032) Skip Enable Banking PSU headers when the detected client IP is local or private. — thanks @Nustinua
+- [#8244](https://github.com/actualbudget/actual/pull/8244) Fix Formula card query sliding-window timeframes to use the same live range calculation as reports. — thanks @lelemm
+- [#8351](https://github.com/actualbudget/actual/pull/8351) avoid the full-page reset and scroll jump when editing crossover report filters — thanks @lucasboebel
+- [#8505](https://github.com/actualbudget/actual/pull/8505) Fix OIDC login on iPad and harden the OIDC callback on all browsers — thanks @MikesGlitch
+- [#8526](https://github.com/actualbudget/actual/pull/8526) Fix login issue that happens after signing out of a server with OIDC on Electron. — thanks @MikesGlitch
+- [#8397](https://github.com/actualbudget/actual/pull/8397) Fix using a custom data directory in the browser version of the API, and show the real error message when something goes wrong in the background — thanks @MatissJanis
+- [#8289](https://github.com/actualbudget/actual/pull/8289) api: the browser version of the API now works out of the box in any web app, with no extra setup. — thanks @MatissJanis
+- [#8457](https://github.com/actualbudget/actual/pull/8457) Fix app becoming unresponsive on Android when reopening after being in the background for a while. — thanks @martin-lukas
+- [#8503](https://github.com/actualbudget/actual/pull/8503) Fix Age of Money account filters so transfers between included and filtered-out on-budget accounts count as money entering or leaving the filtered accounts. — thanks @saahiljaffer
+- [#8467](https://github.com/actualbudget/actual/pull/8467) Fixed a crash when converting a regular transaction into a split via the API. — thanks @aturzone
+- [#8365](https://github.com/actualbudget/actual/pull/8365) Allow previously linked bank-sync accounts to be selected again when reconnecting the same provider. — thanks @mooons
+- [#8448](https://github.com/actualbudget/actual/pull/8448) Fetch the latest custom theme CSS when installing themes from the catalog. — thanks @lelemm
+- [#8510](https://github.com/actualbudget/actual/pull/8510) Fix GoCardless account linking in the desktop app — thanks @matt-fidd
+- [#8301](https://github.com/actualbudget/actual/pull/8301) Fix deleting categories and category groups with transactions on mobile — thanks @edwei06
+- [#8421](https://github.com/actualbudget/actual/pull/8421) Fix mobile swipe-to-delete gesture not working on payees, rules, and schedules — thanks @youngcw
+- [#8525](https://github.com/actualbudget/actual/pull/8525) Fix relinking a bank account that had been unlinked. — thanks @youngcw
+- [#8339](https://github.com/actualbudget/actual/pull/8339) Fix some SimpleFIN setup tokens failing to claim and link accounts — thanks @matt-fidd
+- [#8479](https://github.com/actualbudget/actual/pull/8479) Fix the split transaction popover sometimes not rendering at full height — thanks @matt-fidd
+- [#8549](https://github.com/actualbudget/actual/pull/8549) Fix budget templates/automations with a priority not allocating funds properly in tracking budgets — thanks @youngcw
+- [#8402](https://github.com/actualbudget/actual/pull/8402) Fix Query Manager hints for QUERY and QUERY_COUNT to show double-quoted query names, matching the syntax formulas actually require. — thanks @lelemm
+- [#8383](https://github.com/actualbudget/actual/pull/8383) Recognise GoCardless responses advising that the EUA has expired as relink requests — thanks @matt-fidd
+- [#8392](https://github.com/actualbudget/actual/pull/8392) Prevent Pluggy bank sync from repeatedly rewriting uncategorized and transfer transactions — thanks @lelemm
+- [#8490](https://github.com/actualbudget/actual/pull/8490) Refresh running balances after editing a transaction — thanks @tianrking
+- [#8360](https://github.com/actualbudget/actual/pull/8360) When a rule action sets payee_name, resolve it to the actual payee ID immediately during rule execution instead of waiting until finalization. — thanks @julienvincent
+- [#8424](https://github.com/actualbudget/actual/pull/8424) Stop the nYNAB importer from creating an unused duplicate payee for each linked transfer account. — thanks @claude
+- [#8478](https://github.com/actualbudget/actual/pull/8478) Translate budget template action notifications. — thanks @DarthAmk97
+- [#8516](https://github.com/actualbudget/actual/pull/8516) Respect reduced motion settings in the new onboarding screen — thanks @matt-fidd
+
+#### Maintenance
+
+- [#7829](https://github.com/actualbudget/actual/pull/7829) Switch from bcrypt to argon2id hashing algorithm — thanks @matt-fidd
+- [#8100](https://github.com/actualbudget/actual/pull/8100) Add scoped error boundaries around the mobile budget, account, and transaction edit pages so a rendering error in one of them no longer crashes the entire app. — thanks @BIGSUS24
+- [#8369](https://github.com/actualbudget/actual/pull/8369) Refactor formula autocomplete metadata to share a single catalog for report and rule formula suggestions. — thanks @lelemm
+- [#8545](https://github.com/actualbudget/actual/pull/8545) Migrate api/app/query to TypeScript — thanks @shahidsarker
+- [#8398](https://github.com/actualbudget/actual/pull/8398) Add a Claude skill for writing release notes — thanks @MatissJanis
+- [#8477](https://github.com/actualbudget/actual/pull/8477) Add an agent skill documenting how to run and update visual regression tests — thanks @MatissJanis
+- [#8493](https://github.com/actualbudget/actual/pull/8493) Allow `null` in database query parameter types via a shared `SqlParam` type — thanks @MatissJanis
+- [#8528](https://github.com/actualbudget/actual/pull/8528) Tweak testing framework for templates/automations — thanks @matt-fidd
+- [#8462](https://github.com/actualbudget/actual/pull/8462) Make Codex-based agent harnesses (ChatGPT desktop app, Codex CLI/IDE) run the repo agent hooks and discover the shared skills — thanks @MatissJanis
+- [#8456](https://github.com/actualbudget/actual/pull/8456) E2E test fixes for easier local runs — thanks @StephenBrown2
+- [#8535](https://github.com/actualbudget/actual/pull/8535) Fix maintainer points counting script PR categorisation — thanks @matt-fidd
+- [#8533](https://github.com/actualbudget/actual/pull/8533) Bump various dependencies — thanks @matt-fidd
+- [#8534](https://github.com/actualbudget/actual/pull/8534) Bump playwright — thanks @matt-fidd
+- [#8337](https://github.com/actualbudget/actual/pull/8337) Speed up desktop app builds in CI — thanks @matt-fidd
+- [#8446](https://github.com/actualbudget/actual/pull/8446) Enforce in CI that shipped database migration files are never edited or deleted, and warn on migrations that look destructive — thanks @MatissJanis
+- [#8381](https://github.com/actualbudget/actual/pull/8381) Prevent duplicate draft releases being created by the Electron release job — thanks @matt-fidd
+- [#8331](https://github.com/actualbudget/actual/pull/8331) Prefix agent-authored GitHub comments, reviews and issues with the robot emoji 🤖. — thanks @MatissJanis
+- [#8388](https://github.com/actualbudget/actual/pull/8388) Update build configuration to support mobile app — thanks @jfdoming
+- [#8387](https://github.com/actualbudget/actual/pull/8387) Check in basic structure for mobile app PWA wrapper — thanks @jfdoming
+- [#8547](https://github.com/actualbudget/actual/pull/8547) Wrap the mobile schedules, payees, and bank sync pages in scoped error boundaries, so a rendering error in one of these sections shows a recoverable fallback instead of crashing the whole app. — thanks @BasilTh
+- [#8536](https://github.com/actualbudget/actual/pull/8536) Dont add duplicate labels to bug and feature issues when there is already a type set — thanks @youngcw
+- [#8330](https://github.com/actualbudget/actual/pull/8330) Clarify nYNAB export options when the third-party web exporter is unavailable. — thanks @archit-goyal
+- [#8463](https://github.com/actualbudget/actual/pull/8463) Enable React Compiler for all monorepo packages with React code instead of only desktop-client — thanks @MatissJanis
+- [#8368](https://github.com/actualbudget/actual/pull/8368) Fix release note generation script to resolve links in cherry-picked changes — thanks @matt-fidd
+- [#8393](https://github.com/actualbudget/actual/pull/8393) Replace adm-zip with fflate and safe wrappers for zip handling. — thanks @StephenBrown2
+- [#8362](https://github.com/actualbudget/actual/pull/8362) Reorganise the SimpleFIN key saving logic — thanks @matt-fidd
+- [#8461](https://github.com/actualbudget/actual/pull/8461) Migrate node version validation to TypeScript — thanks @Ehtasham-Yasin
+
 ## 26.7.0
 
 Release date: 2026-07-01

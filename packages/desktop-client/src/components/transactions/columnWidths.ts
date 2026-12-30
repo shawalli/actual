@@ -3,6 +3,7 @@ export const transactionColumnIds = [
   'account',
   'payee',
   'notes',
+  'group',
   'category',
   'debit',
   'credit',
@@ -23,6 +24,7 @@ const defaultWidths: Record<TransactionColumnId, TransactionColumnWidth> = {
   account: 'flex',
   payee: 'flex',
   notes: 'flex',
+  group: 'flex',
   category: 'flex',
   debit: 100,
   credit: 100,
@@ -34,6 +36,7 @@ const minimumWidths: Record<TransactionColumnId, number> = {
   account: 100,
   payee: 120,
   notes: 120,
+  group: 100,
   category: 120,
   debit: 90,
   credit: 90,
@@ -43,14 +46,17 @@ const minimumWidths: Record<TransactionColumnId, number> = {
 export function getVisibleTransactionColumns({
   showAccount,
   showBalance,
+  showGroup = false,
 }: {
   showAccount: boolean;
   showBalance: boolean;
+  showGroup?: boolean;
 }): TransactionColumnId[] {
   return transactionColumnIds.filter(
     column =>
       (column !== 'account' || showAccount) &&
-      (column !== 'balance' || showBalance),
+      (column !== 'balance' || showBalance) &&
+      (column !== 'group' || showGroup),
   );
 }
 

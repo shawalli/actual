@@ -1,0 +1,52 @@
+// Fork-only schema (shawalli/actual). Deliberately NOT migrations:
+// stock Actual rejects a budget whose `__migrations__` holds an id it
+// doesn't ship (as corruption before the additive-only cutoff, and as
+// "touched by a newer version" after it, which fails as soon as stock
+// has a migration of its own pending). Keeping fork columns out of
+// `__migrations__` lets fork budgets open in any stock release and
+// keeps upstream's migration list untouched across syncs. See #25.
+import type { Database } from '#platform/server/sqlite';
+import * as sqlite from '#platform/server/sqlite';
+
+// Ids older fork releases recorded for columns now owned by
+// `ensureForkSchema`. Each column stays; only the row is removed.
+export const LEGACY_FORK_MIGRATIONS = [
+  1767402763853, // 1767402763853_add_flag_column.sql (fork <= v26.8.1.1)
+  1783900800000, // 1783900800000_add_gift_card_transaction_marker.sql (#15)
+];
+
+// Additive only: nullable or defaulted columns, which stock clients ignore
+export const FORK_TRANSACTION_COLUMNS = [
+  { name: 'flag', definition: 'TEXT' },
+  { name: 'isGiftCard', definition: 'INTEGER DEFAULT 0' },
+];
+
+// Runs before migration validation. Budgets created or opened by older
+// fork releases recorded the legacy ids. A no-op when the rows are absent.
+export function removeLegacyForkMigrations(db: Database): void {
+  for (const id of LEGACY_FORK_MIGRATIONS) {
+    sqlite.runQuery(db, 'DELETE FROM __migrations__ WHERE id = ?', [id]);
+  }
+}
+
+// Runs after upstream migrations, before views are rebuilt.
+export function ensureForkSchema(db: Database): void {
+  const columns = sqlite.runQuery<{ name: string }>(
+    db,
+    'PRAGMA table_info(transactions)',
+    [],
+    true,
+  );
+  // No transactions table: a fixture migrations dir, not a budget
+  if (columns.length === 0) {
+    return;
+  }
+  for (const { name, definition } of FORK_TRANSACTION_COLUMNS) {
+    if (!columns.some(column => column.name === name)) {
+      sqlite.execQuery(
+        db,
+        `ALTER TABLE transactions ADD COLUMN ${name} ${definition}`,
+      );
+    }
+  }
+}

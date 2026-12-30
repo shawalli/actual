@@ -29,6 +29,7 @@ describe('transactionsSearch flag terms', () => {
       q('transactions'),
       '🔵',
       'MM/dd/yyyy',
+      '$',
       [':large_blue_circle:'],
     );
 

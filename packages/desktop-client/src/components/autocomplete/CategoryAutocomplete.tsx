@@ -76,63 +76,25 @@ function CategoryList({
   showBalances,
 }: CategoryListProps) {
   const { t } = useTranslation();
-  const { giftCard, splitTransaction, groupedCategories } = useMemo(() => {
-    return items.reduce(
-      (acc, item, index) => {
-        if (item.id === 'split') {
-          acc.splitTransaction = { ...item, highlightedIndex: index };
-          return acc;
-        }
-
-        if (item.id === 'gift-card') {
-          acc.giftCard = { ...item, highlightedIndex: index };
-          return acc;
-        }
-
-        const groupId = item.group?.id || '';
-        const existing = acc.groupedCategories.find(
-          x => x.group?.id === groupId,
-        );
-        const itemWithIndex = {
-          ...item,
-          highlightedIndex: index,
+  const splitTransactionIndex = items.findIndex(item => item.id === 'split');
+  const splitTransaction =
+    splitTransactionIndex === -1
+      ? null
+      : {
+          ...items[splitTransactionIndex],
+          highlightedIndex: splitTransactionIndex,
         };
-
-        if (!existing) {
-          acc.groupedCategories.push({
-            group: item.group ?? null,
-            categories: [itemWithIndex],
-          });
-        } else {
-          existing.categories.push(itemWithIndex);
-        }
-
-        return acc;
-      },
-      {
-        giftCard: null,
-        splitTransaction: null,
-        groupedCategories: [],
-      } as {
-        giftCard:
-          | (CategoryAutocompleteItem & {
-              highlightedIndex: number;
-            })
-          | null;
-        splitTransaction:
-          | (CategoryAutocompleteItem & {
-              highlightedIndex: number;
-            })
-          | null;
-        groupedCategories: Array<{
-          group: CategoryGroupEntity | null;
-          categories: Array<
-            CategoryAutocompleteItem & { highlightedIndex: number }
-          >;
-        }>;
-      },
-    );
-  }, [items]);
+  const giftCardIndex = items.findIndex(item => item.id === 'gift-card');
+  const giftCard =
+    giftCardIndex === -1
+      ? null
+      : {
+          ...items[giftCardIndex],
+          highlightedIndex: giftCardIndex,
+        };
+  const categoryItems = items
+    .map((item, index) => ({ ...item, highlightedIndex: index }))
+    .filter(item => item.id !== 'split' && item.id !== 'gift-card');
 
   return (
     <View>
@@ -182,37 +144,39 @@ function CategoryList({
               />
             );
           })()}
-        {groupedCategories.map(({ group, categories }) => {
+        {categoryItems.map((item, index) => {
+          const group = item.group;
+
           if (!group) {
             return null;
           }
 
+          const previousGroup = categoryItems[index - 1]?.group;
+          const showGroupHeader = previousGroup?.id !== group.id;
+
           return (
-            <Fragment key={group.id}>
-              {renderCategoryItemGroupHeader({
-                title: `${group.name}${group.hidden ? ` ${t('(hidden)')}` : ''}`,
+            <Fragment key={item.id}>
+              {showGroupHeader &&
+                renderCategoryItemGroupHeader({
+                  title: `${group.name}${group.hidden ? ` ${t('(hidden)')}` : ''}`,
+                  style: {
+                    ...(showHiddenItems &&
+                      group.hidden && { color: theme.pageTextSubdued }),
+                  },
+                })}
+              {renderCategoryItem({
+                ...(getItemProps ? getItemProps({ item }) : {}),
+                item,
+                highlighted: highlightedIndex === item.highlightedIndex,
+                embedded,
                 style: {
                   ...(showHiddenItems &&
-                    group.hidden && { color: theme.pageTextSubdued }),
+                    (item.hidden || group.hidden) && {
+                      color: theme.pageTextSubdued,
+                    }),
                 },
+                showBalances,
               })}
-              {categories.map(item => (
-                <Fragment key={item.id}>
-                  {renderCategoryItem({
-                    ...(getItemProps ? getItemProps({ item }) : {}),
-                    item,
-                    highlighted: highlightedIndex === item.highlightedIndex,
-                    embedded,
-                    style: {
-                      ...(showHiddenItems &&
-                        (item.hidden || group.hidden) && {
-                          color: theme.pageTextSubdued,
-                        }),
-                    },
-                    showBalances,
-                  })}
-                </Fragment>
-              ))}
             </Fragment>
           );
         })}
@@ -424,6 +388,7 @@ function SplitTransactionButton({
         color: theme.noticeTextMenu,
         padding: '6px 8px',
         ':active': {
+          // oxlint-disable-next-line actual/no-color-literals
           backgroundColor: 'rgba(100, 100, 100, .25)',
         },
         ...style,
@@ -473,6 +438,7 @@ function GiftCardButton({
         color: theme.noticeTextMenu,
         padding: '6px 8px',
         ':active': {
+          // oxlint-disable-next-line actual/no-color-literals
           backgroundColor: 'rgba(100, 100, 100, .25)',
         },
         ...style,
@@ -568,6 +534,7 @@ function CategoryItem({
             ...makeAmountFullStyle((isToBudgetItem ? toBudget : balance) || 0, {
               positiveColor: theme.noticeTextMenu,
               negativeColor: theme.errorTextMenu,
+              zeroColor: 'inherit',
             }),
           }}
         >

@@ -1,4 +1,4 @@
-// Fork-only schema (shawalli/actual). Deliberately NOT a migration:
+// Fork-only schema (shawalli/actual). Deliberately NOT migrations:
 // stock Actual rejects a budget whose `__migrations__` holds an id it
 // doesn't ship (as corruption before the additive-only cutoff, and as
 // "touched by a newer version" after it, which fails as soon as stock
@@ -8,21 +8,28 @@
 import type { Database } from '#platform/server/sqlite';
 import * as sqlite from '#platform/server/sqlite';
 
-// The id fork releases up to v26.8.1.1 recorded when they added the
-// `transactions.flag` column via `1767402763853_add_flag_column.sql`
-export const LEGACY_FORK_FLAG_MIGRATION = 1767402763853;
+// Ids older fork releases recorded for columns now owned by
+// `ensureForkSchema`. Each column stays; only the row is removed.
+export const LEGACY_FORK_MIGRATIONS = [
+  1767402763853, // 1767402763853_add_flag_column.sql (fork <= v26.8.1.1)
+  1783900800000, // 1783900800000_add_gift_card_transaction_marker.sql (#15)
+];
+
+// Additive only: nullable or defaulted columns, which stock clients ignore
+export const FORK_TRANSACTION_COLUMNS = [
+  { name: 'flag', definition: 'TEXT' },
+  { name: 'isGiftCard', definition: 'INTEGER DEFAULT 0' },
+];
 
 // Runs before migration validation. Budgets created or opened by older
-// fork releases recorded the legacy id; the column it added stays, only
-// the row goes. A no-op when the row is absent.
+// fork releases recorded the legacy ids. A no-op when the rows are absent.
 export function removeLegacyForkMigrations(db: Database): void {
-  sqlite.runQuery(db, 'DELETE FROM __migrations__ WHERE id = ?', [
-    LEGACY_FORK_FLAG_MIGRATION,
-  ]);
+  for (const id of LEGACY_FORK_MIGRATIONS) {
+    sqlite.runQuery(db, 'DELETE FROM __migrations__ WHERE id = ?', [id]);
+  }
 }
 
-// Runs after upstream migrations, before views are rebuilt. Additive
-// only: a nullable column without a default, which stock clients ignore.
+// Runs after upstream migrations, before views are rebuilt.
 export function ensureForkSchema(db: Database): void {
   const columns = sqlite.runQuery<{ name: string }>(
     db,
@@ -34,7 +41,12 @@ export function ensureForkSchema(db: Database): void {
   if (columns.length === 0) {
     return;
   }
-  if (!columns.some(column => column.name === 'flag')) {
-    sqlite.execQuery(db, 'ALTER TABLE transactions ADD COLUMN flag TEXT');
+  for (const { name, definition } of FORK_TRANSACTION_COLUMNS) {
+    if (!columns.some(column => column.name === name)) {
+      sqlite.execQuery(
+        db,
+        `ALTER TABLE transactions ADD COLUMN ${name} ${definition}`,
+      );
+    }
   }
 }

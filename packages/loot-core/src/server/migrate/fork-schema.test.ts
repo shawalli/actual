@@ -14,6 +14,7 @@ import {
   migrate,
   withMigrationsDir,
 } from './migrations';
+import { findAdditiveViolations, snapshotSchema } from './schema-diff';
 
 const MIGRATIONS_DIR = path.resolve(__dirname, '../../../migrations');
 
@@ -56,6 +57,31 @@ async function pendingMigrations(): Promise<string[]> {
     await getMigrationList(MIGRATIONS_DIR),
   );
 }
+
+// Real migrations dir plus extra files (name -> SQL), in a temp dir that
+// is removed after the test
+const tmpDirs: string[] = [];
+
+function createMigrationsDir(extraFiles: Record<string, string>): string {
+  const dir = nativeFs.mkdtempSync(path.join(os.tmpdir(), 'fork-schema-'));
+  tmpDirs.push(dir);
+  for (const name of nativeFs.readdirSync(MIGRATIONS_DIR)) {
+    nativeFs.copyFileSync(
+      path.join(MIGRATIONS_DIR, name),
+      path.join(dir, name),
+    );
+  }
+  for (const [name, sql] of Object.entries(extraFiles)) {
+    nativeFs.writeFileSync(path.join(dir, name), `${sql}\n`);
+  }
+  return dir;
+}
+
+afterEach(() => {
+  for (const dir of tmpDirs.splice(0)) {
+    nativeFs.rmSync(dir, { recursive: true, force: true });
+  }
+});
 
 beforeEach(global.emptyDatabase(true));
 
@@ -133,29 +159,59 @@ describe('fork schema (#25)', () => {
     // yet. Its validator then requires every migration it knows to be
     // applied, so a tracked fork-only id would fail here with
     // `out-of-sync-migrations`.
-    const futureDir = nativeFs.mkdtempSync(
-      path.join(os.tmpdir(), 'fork-schema-future-'),
-    );
-    try {
-      for (const name of nativeFs.readdirSync(MIGRATIONS_DIR)) {
-        nativeFs.copyFileSync(
-          path.join(MIGRATIONS_DIR, name),
-          path.join(futureDir, name),
-        );
-      }
-      nativeFs.writeFileSync(
-        path.join(futureDir, '1799999999999_future.sql'),
-        'CREATE TABLE future_x (id TEXT PRIMARY KEY);\n',
-      );
-      await withMigrationsDir(futureDir, async () => {
-        await migrate(db.getDatabase());
-      });
-    } finally {
-      nativeFs.rmSync(futureDir, { recursive: true, force: true });
-    }
+    const stockDir = createMigrationsDir({
+      '1799999999999_future.sql':
+        'CREATE TABLE future_x (id TEXT PRIMARY KEY);',
+    });
+    await withMigrationsDir(stockDir, async () => {
+      await migrate(db.getDatabase());
+    });
+    // Stock has neither fork column
+    db.execQuery('ALTER TABLE transactions DROP COLUMN flag');
+    db.execQuery('ALTER TABLE transactions DROP COLUMN isGiftCard');
+    expect(flagColumn()).toBeUndefined();
+    expect(giftCardColumn()).toBeUndefined();
 
     await migrateWithRealMigrations();
     expect(await pendingMigrations()).toEqual([]);
+    expect(flagColumn()).toBeDefined();
+    expect(giftCardColumn()).toBeDefined();
+  });
+
+  // Pins why the fork keeps its columns out of __migrations__: if upstream
+  // ever relaxes the validator, this fails and the policy can be revisited
+  test('a tracked fork-only migration breaks opening a newer stock budget', async () => {
+    const stockDir = createMigrationsDir({
+      '1799999999999_future.sql':
+        'CREATE TABLE future_x (id TEXT PRIMARY KEY);',
+    });
+    const forkDir = createMigrationsDir({
+      '1790000000000_fork_only.sql':
+        'ALTER TABLE transactions ADD COLUMN fork_only TEXT;',
+    });
+    await withMigrationsDir(stockDir, async () => {
+      await migrate(db.getDatabase());
+    });
+
+    await expect(
+      withMigrationsDir(forkDir, async () => {
+        await migrate(db.getDatabase());
+      }),
+    ).rejects.toThrow('out-of-sync-migrations');
+  });
+
+  test('adding the fork columns is an additive schema change', async () => {
+    await migrateWithRealMigrations();
+    db.execQuery('ALTER TABLE transactions DROP COLUMN flag');
+    db.execQuery('ALTER TABLE transactions DROP COLUMN isGiftCard');
+    const before = snapshotSchema(db.getDatabase());
+
+    ensureForkSchema(db.getDatabase());
+
+    const after = snapshotSchema(db.getDatabase());
+    expect(
+      findAdditiveViolations(before, after, new Set(['messages_pending'])),
+    ).toEqual([]);
     expect(flagColumn()).toBeDefined();
     expect(giftCardColumn()).toBeDefined();
   });

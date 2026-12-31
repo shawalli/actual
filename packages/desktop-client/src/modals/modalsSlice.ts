@@ -658,6 +658,15 @@ export type Modal =
     }
   // fork: people-tags
   | {
+      name: 'people-add-to-family';
+      options: {
+        personIds: string[];
+        /** Called once they've been added, e.g. to clear a selection. */
+        onDone?: () => void;
+      };
+    }
+  // fork: people-tags
+  | {
       name: 'people-rename-confirm';
       options: {
         oldHandle: string;

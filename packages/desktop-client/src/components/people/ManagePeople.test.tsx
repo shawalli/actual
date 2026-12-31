@@ -243,6 +243,25 @@ describe('bulk actions', () => {
     ).toBeInTheDocument();
   });
 
+  it('offers adding people to a family, but not families', async () => {
+    setup([jane, joe, smiths]);
+    await act(() => Promise.resolve());
+
+    await userEvent.click(rowSelect(0));
+    await userEvent.click(screen.getByRole('button', { name: '1 People' }));
+    expect(
+      screen.getByRole('button', { name: /^Add to family/ }),
+    ).toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Families' }));
+    await userEvent.click(rowSelect(0));
+    await userEvent.click(screen.getByRole('button', { name: '1 Families' }));
+    expect(
+      screen.queryByRole('button', { name: /^Add to family/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it('drops the selection when switching tabs', async () => {
     setup([jane, joe, smiths]);
     await act(() => Promise.resolve());

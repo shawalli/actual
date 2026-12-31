@@ -7,6 +7,7 @@ import {
   app,
   DUPLICATE_HANDLE,
   INVALID_HANDLE,
+  INVALID_MOVE_TARGET,
   MEMBERS_MUST_BE_PEOPLE,
   NOT_A_FAMILY,
 } from '#server/people/app';
@@ -587,6 +588,202 @@ describe('people app', () => {
 
       expect((await getRow('b-jane'))?.tombstone).toBe(1);
       expect(await activeMembers()).toEqual([]);
+    });
+  });
+
+  describe('families-move-members', () => {
+    async function memberIdsOf(familyId: string) {
+      return (await peopleDb.getFamilyMembers())
+        .filter(member => member.family_id === familyId)
+        .map(member => member.person_id)
+        .sort();
+    }
+
+    it('adds people to an existing family and keeps its members', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const john = await handlers['people-create']({ firstName: 'John' });
+      const jim = await handlers['people-create']({ firstName: 'Jim' });
+      const family = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        memberIds: [jane.id],
+      });
+
+      const id = await handlers['families-move-members']({
+        familyId: family.id,
+        personIds: [jane.id, john.id, jim.id],
+      });
+
+      expect(id).toBe(family.id);
+      expect(await memberIdsOf(family.id)).toEqual(
+        [jane.id, john.id, jim.id].sort(),
+      );
+      // Jane was already in, so she keeps her one row
+      expect(
+        (await peopleDb.getFamilyMembers()).filter(
+          member => member.person_id === jane.id,
+        ),
+      ).toHaveLength(1);
+    });
+
+    it('moves a person out of the families they were in', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const john = await handlers['people-create']({ firstName: 'John' });
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        memberIds: [jane.id, john.id],
+      });
+      const does = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Doe',
+        memberIds: [jane.id],
+      });
+      const lees = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Lee',
+      });
+
+      await handlers['families-move-members']({
+        familyId: lees.id,
+        personIds: [jane.id],
+      });
+
+      expect(await memberIdsOf(lees.id)).toEqual([jane.id]);
+      expect(await memberIdsOf(smiths.id)).toEqual([john.id]);
+      expect(await memberIdsOf(does.id)).toEqual([]);
+    });
+
+    it('creates a new family and moves the people into it', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const john = await handlers['people-create']({ firstName: 'John' });
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        memberIds: [jane.id],
+      });
+
+      const id = await handlers['families-move-members']({
+        personIds: [jane.id, john.id],
+        newFamily: { lastName: 'Doe', color: '#112233' },
+      });
+
+      expect(await getRow(id)).toEqual(
+        expect.objectContaining({
+          kind: 'family',
+          handle: 'doe-family',
+          last_name: 'Doe',
+          color: '#112233',
+        }),
+      );
+      expect(await memberIdsOf(id)).toEqual([jane.id, john.id].sort());
+      expect(await memberIdsOf(smiths.id)).toEqual([]);
+    });
+
+    it('clears the legacy flag of a person who is moved', async () => {
+      const row = await handlers['people-create']({ firstName: 'Legacy' });
+      db.runQuery('UPDATE people SET legacy = 1 WHERE id = ?', [row.id]);
+      const family = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+      });
+
+      await handlers['families-move-members']({
+        familyId: family.id,
+        personIds: [row.id],
+      });
+
+      expect((await getRow(row.id))?.legacy).toBe(0);
+    });
+
+    it('changes nothing when the new family handle is taken', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        memberIds: [jane.id],
+      });
+
+      await expect(
+        handlers['families-move-members']({
+          personIds: [jane.id],
+          newFamily: { lastName: 'Smith' },
+        }),
+      ).rejects.toThrow(DUPLICATE_HANDLE);
+
+      expect(await memberIdsOf(smiths.id)).toEqual([jane.id]);
+    });
+
+    it('rejects families as members, and creates nothing', async () => {
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+      });
+      const before = (await peopleDb.getPeople()).length;
+
+      await expect(
+        handlers['families-move-members']({
+          personIds: [smiths.id],
+          newFamily: { lastName: 'Doe' },
+        }),
+      ).rejects.toThrow(MEMBERS_MUST_BE_PEOPLE);
+
+      expect((await peopleDb.getPeople()).length).toBe(before);
+    });
+
+    it('needs exactly one of an existing family or a new one', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+      });
+
+      await expect(
+        handlers['families-move-members']({ personIds: [jane.id] }),
+      ).rejects.toThrow(INVALID_MOVE_TARGET);
+      await expect(
+        handlers['families-move-members']({
+          personIds: [jane.id],
+          familyId: smiths.id,
+          newFamily: { lastName: 'Doe' },
+        }),
+      ).rejects.toThrow(INVALID_MOVE_TARGET);
+    });
+
+    it('rejects a person as the target family', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const john = await handlers['people-create']({ firstName: 'John' });
+
+      await expect(
+        handlers['families-move-members']({
+          familyId: john.id,
+          personIds: [jane.id],
+        }),
+      ).rejects.toThrow(NOT_A_FAMILY);
+    });
+
+    it('is undone in one step, new family included', async () => {
+      const jane = await handlers['people-create']({ firstName: 'Jane' });
+      const smiths = await handlers['people-create']({
+        kind: 'family',
+        lastName: 'Smith',
+        memberIds: [jane.id],
+      });
+      clearUndo();
+
+      const id = await handlers['families-move-members']({
+        personIds: [jane.id],
+        newFamily: { lastName: 'Doe' },
+      });
+      expect(await memberIdsOf(id)).toEqual([jane.id]);
+
+      await undo();
+
+      expect(await memberIdsOf(smiths.id)).toEqual([jane.id]);
+      expect(await getRow(id)).toEqual(
+        expect.objectContaining({ tombstone: 1 }),
+      );
+      expect(await memberIdsOf(id)).toEqual([]);
     });
   });
 

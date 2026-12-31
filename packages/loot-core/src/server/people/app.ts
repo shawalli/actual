@@ -33,6 +33,7 @@ export type PeopleHandlers = {
   'people-unhide-all': typeof unhideAllPeople;
   'people-discover': typeof discoverPeople;
   'families-set-members': typeof setFamilyMembers;
+  'families-move-members': typeof moveToFamily;
   'people-convert-to-family': typeof convertToFamily;
   'families-suggest-handles': typeof suggestHandles;
 };
@@ -49,6 +50,7 @@ app.method('people-hide-all', mutator(undoable(hideAllPeople)));
 app.method('people-unhide-all', mutator(undoable(unhideAllPeople)));
 app.method('people-discover', mutator(discoverPeople));
 app.method('families-set-members', mutator(undoable(setFamilyMembers)));
+app.method('families-move-members', mutator(undoable(moveToFamily)));
 app.method('people-convert-to-family', mutator(undoable(convertToFamily)));
 app.method('families-suggest-handles', suggestHandles);
 
@@ -59,6 +61,8 @@ export const NOT_FOUND = 'Person not found';
 export const NOT_A_FAMILY = 'Not a family';
 export const MEMBERS_MUST_BE_PEOPLE = 'Family members must be people';
 export const ALREADY_A_FAMILY = 'Already a family';
+export const INVALID_MOVE_TARGET =
+  'Give either an existing family or the details of a new one';
 
 const collator = new Intl.Collator(undefined, {
   numeric: true,
@@ -656,6 +660,69 @@ async function setFamilyMembers({
   });
 
   return wanted;
+}
+
+/**
+ * Moves people into a family, an existing one (`familyId`) or a new one
+ * (`newFamily`), in one undoable step. "Move" means a person leaves every
+ * other family they were in; people already in the family stay as they are.
+ * The people are checked before anything is created, so a bad request or a
+ * taken handle changes nothing. Returns the family's id.
+ */
+async function moveToFamily({
+  personIds,
+  familyId,
+  newFamily,
+}: {
+  personIds: Array<PersonEntity['id']>;
+  familyId?: PersonEntity['id'];
+  newFamily?: Pick<
+    CreatePersonInput,
+    'lastName' | 'handle' | 'color' | 'description'
+  >;
+}): Promise<PersonEntity['id']> {
+  if (!!familyId === !!newFamily) {
+    throw new Error(INVALID_MOVE_TARGET);
+  }
+
+  const before = await peopleDb.getPeople();
+  const wanted = validMemberIds(before, personIds);
+  if (familyId) {
+    const family = before.find(row => row.id === familyId);
+    if (!family) {
+      throw new Error(NOT_FOUND);
+    }
+    if (family.kind !== 'family') {
+      throw new Error(NOT_A_FAMILY);
+    }
+  }
+
+  const targetId =
+    familyId ?? (await createPerson({ ...newFamily, kind: 'family' })).id;
+
+  // Read again: a new family has just been added
+  const active = await peopleDb.getPeople();
+  const memberships = await peopleDb.getFamilyMembers();
+  const alreadyIn = new Set(
+    memberships
+      .filter(member => member.family_id === targetId)
+      .map(member => member.person_id),
+  );
+
+  await batchMessages(async () => {
+    for (const member of memberships) {
+      if (wanted.includes(member.person_id) && member.family_id !== targetId) {
+        await peopleDb.deleteFamilyMember(member);
+      }
+    }
+    await addMembers(
+      active,
+      targetId,
+      wanted.filter(personId => !alreadyIn.has(personId)),
+    );
+  });
+
+  return targetId;
 }
 
 type NewMember = Partial<

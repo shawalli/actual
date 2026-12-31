@@ -127,3 +127,13 @@ export function useConvertToFamilyMutation() {
     t('There was an error making that a family. Please try again.'),
   );
 }
+
+type MoveToFamilyPayload = Parameters<Handlers['families-move-members']>[0];
+
+export function useMoveToFamilyMutation() {
+  const { t } = useTranslation();
+  return usePeopleMutation(
+    (payload: MoveToFamilyPayload) => send('families-move-members', payload),
+    t('There was an error moving them into the family. Please try again.'),
+  );
+}

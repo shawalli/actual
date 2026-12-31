@@ -6,6 +6,7 @@ import type { MenuItemObject } from '@actual-app/components/menu';
 import type { PersonEntity } from '@actual-app/core/types/models';
 
 import { SelectedItemsButton } from '#components/table';
+import { useAddToFamily } from '#hooks/useAddToFamily';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 import {
   useDeletePeopleMutation,
@@ -13,7 +14,7 @@ import {
   useUnhidePeopleMutation,
 } from '#people';
 
-type Actions = 'rename-tag' | 'delete' | 'hide' | 'unhide';
+type Actions = 'rename-tag' | 'add-to-family' | 'delete' | 'hide' | 'unhide';
 
 type SelectedPeopleButtonProps = {
   kind: 'person' | 'family';
@@ -31,6 +32,7 @@ export function SelectedPeopleButton({
   const { mutate: deletePeople } = useDeletePeopleMutation();
   const { mutate: hidePeople } = useHidePeopleMutation();
   const { mutate: unhidePeople } = useUnhidePeopleMutation();
+  const addToFamily = useAddToFamily();
 
   function handleDelete(ids: string[]) {
     deletePeople(
@@ -49,6 +51,8 @@ export function SelectedPeopleButton({
   function handleSelect(name: Actions, ids: string[]) {
     if (name === 'rename-tag') {
       startRename(ids[0]);
+    } else if (name === 'add-to-family') {
+      addToFamily(ids, () => dispatch({ type: 'select-none' }));
     } else if (name === 'delete') {
       handleDelete(ids);
     } else if (name === 'hide') {
@@ -66,6 +70,12 @@ export function SelectedPeopleButton({
   useHotkeys('r', () => startRename([...selectedItems][0]), {
     enabled: isSingleSelection,
   });
+  useHotkeys(
+    'f',
+    () =>
+      addToFamily([...selectedItems], () => dispatch({ type: 'select-none' })),
+    { enabled: enabled && kind === 'person' },
+  );
   useHotkeys('d', () => handleDelete([...selectedItems]), { enabled });
   useHotkeys('h', () => hidePeople({ ids: [...selectedItems] }), { enabled });
   useHotkeys('u', () => unhidePeople({ ids: [...selectedItems] }), {
@@ -87,6 +97,16 @@ export function SelectedPeopleButton({
                 name: 'rename-tag',
                 text: t('Rename tag'),
                 key: 'R',
+              } satisfies MenuItemObject<Actions>,
+            ]
+          : []),
+        // Families can't be members of families, so only people can be added
+        ...(kind === 'person'
+          ? [
+              {
+                name: 'add-to-family',
+                text: t('Add to family…'),
+                key: 'F',
               } satisfies MenuItemObject<Actions>,
             ]
           : []),

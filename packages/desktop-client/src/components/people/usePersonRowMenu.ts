@@ -4,9 +4,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { PersonEntity } from '@actual-app/core/types/models';
 
+import { useAddToFamily } from '#hooks/useAddToFamily';
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useNavigate } from '#hooks/useNavigate';
-import { useSelectedItems } from '#hooks/useSelected';
+import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 import {
   useDeletePeopleMutation,
   useHidePeopleMutation,
@@ -25,6 +26,8 @@ export function usePersonRowMenu(
   const { t } = useTranslation();
   const navigate = useNavigate();
   const selectedIds = useSelectedItems();
+  const dispatchSelected = useSelectedDispatch();
+  const addToFamily = useAddToFamily();
   const { mutate: deletePeople } = useDeletePeopleMutation();
   const { mutate: hidePeople } = useHidePeopleMutation();
   const { mutate: unhidePeople } = useUnhidePeopleMutation();
@@ -57,6 +60,15 @@ export function usePersonRowMenu(
         name: 'rename',
         text: t('Rename tag'),
         onClick: () => onEdit(person.id, 'tag'),
+      },
+      // Only people can join a family, so a family row doesn't get this
+      person.kind === 'person' && {
+        name: 'add-to-family',
+        text: t('Add to family…'),
+        onClick: () =>
+          addToFamily(contextActionIds, () =>
+            dispatchSelected({ type: 'select-none' }),
+          ),
       },
       {
         name: 'delete',

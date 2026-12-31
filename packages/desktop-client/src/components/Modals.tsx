@@ -16,6 +16,7 @@ import { AccountAutocompleteModal } from './modals/AccountAutocompleteModal';
 import { AccountGroupsModal } from './modals/AccountGroupsModal';
 import { AccountMenuModal } from './modals/AccountMenuModal';
 import { AccountReconcileModal } from './modals/AccountReconcileModal';
+import { AddToFamilyModal } from './modals/AddToFamilyModal'; // fork: people-tags
 import { AkahuInitialiseModal } from './modals/AkahuInitialiseModal';
 import { AllAccountsMenuModal } from './modals/AllAccountsMenuModal';
 import { ApiKeyModal } from './modals/ApiKeyModal';
@@ -177,6 +178,10 @@ export function Modals() {
 
         case 'confirm-delete':
           return <ConfirmDeleteModal key={key} {...modal.options} />;
+
+        // fork: people-tags
+        case 'people-add-to-family':
+          return <AddToFamilyModal key={key} {...modal.options} />;
 
         // fork: people-tags
         case 'people-rename-confirm':

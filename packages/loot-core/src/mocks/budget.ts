@@ -891,9 +891,13 @@ export async function createTestBudget(handlers: Handlers) {
   await runMutator(() =>
     batchMessages(async () => {
       await insertDemoTags(handlers);
-      await insertDemoPeople(handlers); // fork: people-tags
     }),
   );
+
+  // fork: people-tags
+  // Outside the batch above: a family looks up its members in the database,
+  // so the people have to be written before it's created.
+  await runMutator(() => insertDemoPeople(handlers));
 
   await runMutator(() =>
     batchMessages(async () => {

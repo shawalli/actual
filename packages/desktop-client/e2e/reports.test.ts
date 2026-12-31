@@ -715,6 +715,63 @@ test.describe('Reports', () => {
       ).toHaveCount(0);
     });
 
+    // fork: people-reports
+    test('splits gifts by person and stacks them by tag', async () => {
+      test.setTimeout(120_000);
+      const peoplePage = await navigation.goToPeoplePage();
+      await peoplePage.addPerson({ first: 'Alice' });
+      await peoplePage.addPerson({ first: 'Bob' });
+
+      const settingsPage = await navigation.goToSettingsPage();
+      await settingsPage.goToSection('Tags');
+      await page
+        .getByRole('button', { name: 'Add new tag', exact: true })
+        .click();
+      for (const tag of ['xmas', 'bday']) {
+        await page.getByPlaceholder('New tag', { exact: true }).fill(tag);
+        await page.getByTestId('new-tag').getByTestId('add-button').click();
+        await expect(page.getByText(`#${tag}`, { exact: true })).toBeVisible();
+      }
+
+      const accountPage = await navigation.goToAccountPage(
+        'Capital One Checking',
+      );
+      await accountPage.createSingleTransaction({
+        debit: '40.00',
+        payee: 'Gift Shop',
+        notes: '#xmas @alice',
+        category: 'General',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '30.00',
+        payee: 'Gift Shop',
+        notes: '#bday @alice @bob',
+        category: 'General',
+      });
+
+      reportsPage = await navigation.goToReportsPage();
+      await reportsPage.waitToLoad();
+      customReportPage = await reportsPage.goToCustomReportPage();
+
+      const splitRow = page.getByText('Split:', { exact: true }).locator('..');
+      await splitRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Person', exact: true }).click();
+      const seriesRow = page
+        .getByText('Series:', { exact: true })
+        .locator('..');
+      await seriesRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Tag', exact: true }).click();
+      await customReportPage.selectViz('Data Table');
+
+      // #bday: 30.00 split evenly between @alice and @bob
+      const bdayRow = page.getByTestId('report-row-#bday');
+      // One -15.00 cell each for @alice and @bob (the row total is -30.00)
+      await expect(bdayRow).toContainText(/-15\.00.*-15\.00/);
+      // #xmas: all 40.00 belongs to @alice
+      const xmasRow = page.getByTestId('report-row-#xmas');
+      await expect(xmasRow).toContainText('-40.00');
+    });
+
     test('warns about missing scoped tags without transaction filters', async () => {
       await page.evaluate(() => {
         sessionStorage.setItem('url', window.location.pathname);

@@ -387,3 +387,26 @@ export type DbTag = {
   tombstone: 1 | 0;
   hidden?: 1 | 0;
 };
+
+// fork: people-tags
+export type DbPerson = {
+  id: string;
+  kind: 'person' | 'family';
+  handle: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  handle_custom: 1 | 0;
+  color?: string | null;
+  description?: string | null;
+  hidden: 1 | 0;
+  tombstone: 1 | 0;
+  legacy: 1 | 0;
+};
+
+// fork: people-tags
+export type DbFamilyMember = {
+  id: string;
+  family_id: DbPerson['id'];
+  person_id: DbPerson['id'];
+  tombstone: 1 | 0;
+};

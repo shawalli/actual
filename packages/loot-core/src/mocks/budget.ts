@@ -18,6 +18,7 @@ import type {
   TransactionEntity,
 } from '#types/models';
 
+import { withDemoPeople } from './people-demo'; // fork: people-tags
 import { random } from './random';
 
 import type { CategoryGroupDefinition } from '.';
@@ -116,7 +117,7 @@ function getTagNotes(
     tags.push('#splurge');
   }
 
-  return tags.join(' ');
+  return withDemoPeople(tags.join(' '), payeeName, amount); // fork: people-tags
 }
 
 function getChildTagNotes(categoryName: string, amount: number): string {

@@ -29,11 +29,30 @@ type ColumnInfo = {
   dflt_value: string | null;
 };
 
-function transactionsColumn(name: string): ColumnInfo | undefined {
-  return db
-    .runQuery<ColumnInfo>('PRAGMA table_info(transactions)', [], true)
-    .find(column => column.name === name);
+function tableColumns(table: string): ColumnInfo[] {
+  return db.runQuery<ColumnInfo>(`PRAGMA table_info(${table})`, [], true);
 }
+
+function transactionsColumn(name: string): ColumnInfo | undefined {
+  return tableColumns('transactions').find(column => column.name === name);
+}
+
+const FORK_TABLE_COLUMNS: Record<string, string[]> = {
+  people: [
+    'id',
+    'kind',
+    'handle',
+    'first_name',
+    'last_name',
+    'handle_custom',
+    'color',
+    'description',
+    'hidden',
+    'tombstone',
+    'legacy',
+  ],
+  people_family_members: ['id', 'family_id', 'person_id', 'tombstone'],
+};
 
 function flagColumn(): ColumnInfo | undefined {
   return transactionsColumn('flag');
@@ -226,6 +245,89 @@ describe('fork schema (#25)', () => {
     expect(await pendingMigrations()).toEqual([]);
   });
 
+  test.each(['people', 'people_family_members'])(
+    'a new budget gets the %s table',
+    async table => {
+      await migrateWithRealMigrations();
+      expect(tableColumns(table).map(column => column.name)).toEqual(
+        FORK_TABLE_COLUMNS[table],
+      );
+    },
+  );
+
+  test('adds `legacy` to a people table created without it', async () => {
+    await migrateWithRealMigrations();
+    db.runQuery("INSERT INTO people (id, handle) VALUES ('p1', 'shawn')");
+    db.execQuery('ALTER TABLE people DROP COLUMN legacy');
+
+    ensureForkSchema(db.getDatabase());
+
+    expect(
+      await db.first("SELECT handle, legacy FROM people WHERE id = 'p1'"),
+    ).toEqual({ handle: 'shawn', legacy: 0 });
+  });
+
+  test('the people tables have no unique index (CRDT-safe)', async () => {
+    await migrateWithRealMigrations();
+    for (const table of Object.keys(FORK_TABLE_COLUMNS)) {
+      const indexes = db.runQuery<{ unique: number; origin: string }>(
+        `PRAGMA index_list(${table})`,
+        [],
+        true,
+      );
+      // `pk` is the primary key's own index
+      expect(
+        indexes.filter(index => index.unique && index.origin !== 'pk'),
+      ).toEqual([]);
+    }
+  });
+
+  test('re-running keeps the people rows', async () => {
+    await migrateWithRealMigrations();
+    db.runQuery(
+      "INSERT INTO people (id, handle, first_name) VALUES ('p1', 'shawn', 'Shawn')",
+    );
+    db.runQuery(
+      "INSERT INTO people_family_members (id, family_id, person_id) VALUES ('m1', 'f1', 'p1')",
+    );
+
+    await migrateWithRealMigrations();
+    ensureForkSchema(db.getDatabase());
+    expect(await pendingMigrations()).toEqual([]);
+    expect(
+      await db.first(
+        "SELECT kind, handle, handle_custom, hidden, tombstone FROM people WHERE id = 'p1'",
+      ),
+    ).toEqual({
+      kind: 'person',
+      handle: 'shawn',
+      handle_custom: 0,
+      hidden: 0,
+      tombstone: 0,
+    });
+    expect(
+      await db.first(
+        "SELECT family_id, person_id, tombstone FROM people_family_members WHERE id = 'm1'",
+      ),
+    ).toEqual({ family_id: 'f1', person_id: 'p1', tombstone: 0 });
+  });
+
+  test('adding the people tables is an additive schema change', async () => {
+    await migrateWithRealMigrations();
+    db.execQuery('DROP TABLE people');
+    db.execQuery('DROP TABLE people_family_members');
+    const before = snapshotSchema(db.getDatabase());
+
+    ensureForkSchema(db.getDatabase());
+
+    const after = snapshotSchema(db.getDatabase());
+    expect(
+      findAdditiveViolations(before, after, new Set(['messages_pending'])),
+    ).toEqual([]);
+    expect(tableColumns('people')).not.toEqual([]);
+    expect(tableColumns('people_family_members')).not.toEqual([]);
+  });
+
   test('ignores a database without a transactions table', async () => {
     await sqlite.init();
     const bareDb = await sqlite.openDatabase(':memory:');
@@ -234,7 +336,7 @@ describe('fork schema (#25)', () => {
     expect(
       sqlite.runQuery(
         bareDb,
-        "SELECT name FROM sqlite_master WHERE name = 'transactions'",
+        "SELECT name FROM sqlite_master WHERE name IN ('transactions', 'people', 'people_family_members')",
         [],
         true,
       ),
@@ -258,6 +360,26 @@ describe('fork schema (#25)', () => {
       // would fail on fork budgets: `ensureForkSchema` must then defer to it
       const pattern = new RegExp(
         `ALTER\\s+TABLE\\s+transactions\\s+ADD\\s+COLUMN\\s+"?${column}"?\\b`,
+        'i',
+      );
+      const offenders = nativeFs
+        .readdirSync(MIGRATIONS_DIR)
+        .filter(name =>
+          pattern.test(
+            nativeFs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8'),
+          ),
+        );
+      expect(offenders).toEqual([]);
+    },
+  );
+
+  test.each(['people', 'people_family_members'])(
+    'no shipped migration creates the %s table',
+    table => {
+      // A stock table of this name would make `CREATE TABLE IF NOT EXISTS`
+      // silently keep upstream's columns: the fork must then adopt it
+      const pattern = new RegExp(
+        `CREATE\\s+TABLE\\s+(IF\\s+NOT\\s+EXISTS\\s+)?"?${table}"?\\b`,
         'i',
       );
       const offenders = nativeFs

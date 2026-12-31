@@ -656,6 +656,29 @@ export type Modal =
         onConfirm: () => void;
       };
     }
+  // fork: people-tags
+  | {
+      name: 'people-add-to-family';
+      options: {
+        personIds: string[];
+        /** Called once they've been added, e.g. to clear a selection. */
+        onDone?: () => void;
+        /** Called when someone is taken out of the dialog's list, so the
+         * caller can drop them from its selection too. */
+        onRemove?: (personId: string) => void;
+      };
+    }
+  // fork: people-tags
+  | {
+      name: 'people-rename-confirm';
+      options: {
+        oldHandle: string;
+        newHandle: string;
+        /** How many transactions' notes the rename rewrites. */
+        count: number;
+        onConfirm: () => void;
+      };
+    }
   | {
       name: 'copy-widget-to-dashboard';
       options: {

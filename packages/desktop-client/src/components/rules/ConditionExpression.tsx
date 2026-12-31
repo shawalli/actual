@@ -5,6 +5,7 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 
+import { isPeopleOp, PeopleValue } from '#components/people/PeopleValue'; // fork: people-tags
 import { friendlyOp, mapField } from '#util/rule';
 
 import { Value } from './Value';
@@ -52,9 +53,17 @@ export function ConditionExpression({
       <Text>{friendlyOp(op)}</Text>{' '}
       {!['onbudget', 'offbudget'].includes(
         (op as string)?.toLocaleLowerCase(),
-      ) && (
-        <Value style={valueStyle} value={value} field={field} inline={inline} />
-      )}
+      ) &&
+        (isPeopleOp(op) ? ( // fork: people-tags
+          <PeopleValue style={valueStyle} value={value} />
+        ) : (
+          <Value
+            style={valueStyle}
+            value={value}
+            field={field}
+            inline={inline}
+          />
+        ))}
     </View>
   );
 }

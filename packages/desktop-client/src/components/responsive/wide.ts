@@ -14,6 +14,7 @@ export { ManagePayeesPage as Payees } from '#components/payees/ManagePayeesPage'
 export { ManagePayeesPage as PayeeEdit } from '#components/payees/ManagePayeesPage';
 export { ManageTagsPage as Tags } from '#components/tags/ManageTagsPage';
 export { ManageTagsPage as TagEdit } from '#components/tags/ManageTagsPage';
+export { ManagePeoplePage as People } from '#components/people/ManagePeoplePage'; // fork: people-tags
 
 export { BankSync } from '#components/banksync';
 

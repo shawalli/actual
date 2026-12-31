@@ -14,6 +14,7 @@ import { getMappings } from '#server/db/mappings';
 import { RuleError } from '#server/errors';
 import { ensureFormulaPreferencesLoaded } from '#server/formulas/bootstrap';
 import { requiredFields, toDateRepr } from '#server/models';
+import { handlesFor, loadPeopleIndex } from '#server/people/people-index'; // fork: people-tags
 import {
   Action,
   Condition,
@@ -38,6 +39,7 @@ import {
   parseDate,
   subDays,
 } from '#shared/months';
+import { makePersonAqlRegex } from '#shared/people'; // fork: people-tags
 import { q } from '#shared/query';
 import { getApproxNumberThreshold, sortNumbers } from '#shared/rules';
 import { extractTagsForFilter, makeTagAqlRegex } from '#shared/tags';
@@ -215,6 +217,7 @@ export async function loadRules() {
     unlistenSync();
   }
   unlistenSync = addSyncListener(onApplySync);
+  loadPeopleIndex(); // fork: people-tags
 }
 
 export function getRules() {
@@ -583,7 +586,13 @@ export function conditionsToAQL(
       } else if (type === 'string') {
         return {
           [field]: {
-            $transform: !['hasTags', 'hasAnyTag'].includes(op)
+            // fork: people-tags (people ops: their regex handles case)
+            $transform: ![
+              'hasTags',
+              'hasAnyTag',
+              'hasPeople',
+              'hasFamilies',
+            ].includes(op)
               ? '$lower'
               : undefined,
             [aqlOp]: value,
@@ -782,6 +791,28 @@ export function conditionsToAQL(
         return {
           $or: tagValues.map(v => apply(field, '$regexp', makeTagAqlRegex(v))),
         };
+      }
+
+      // fork: people-tags. AND across the selected items; each one is an
+      // OR over its handles (a family's own plus its current members').
+      case 'hasPeople':
+      case 'hasFamilies': {
+        const mode = op === 'hasPeople' ? 'people' : 'families';
+        const items = value.map(id =>
+          handlesFor(id, mode).flatMap(handle => {
+            try {
+              return [apply(field, '$regexp', makePersonAqlRegex(handle))];
+            } catch {
+              // An invalid handle in the table can't be mentioned in notes
+              return [];
+            }
+          }),
+        );
+        if (items.some(regexes => regexes.length === 0)) {
+          // An item without a usable handle can't be mentioned: match nothing
+          return { id: null };
+        }
+        return { $and: items.map(regexes => ({ $or: regexes })) };
       }
 
       case 'notOneOf':

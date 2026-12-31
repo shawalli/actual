@@ -6,6 +6,7 @@ type SettingsSection =
   | 'Rules'
   | 'Bank Sync'
   | 'Tags'
+  | 'People' // fork: people-tags
   | 'Advanced'
   | 'Experimental';
 

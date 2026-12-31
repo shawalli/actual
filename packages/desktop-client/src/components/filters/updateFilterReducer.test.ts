@@ -390,4 +390,55 @@ describe('updateFilterReducer', () => {
       expect(result.value).toEqual({ num1: '2020-08-10', num2: '2020-08-20' });
     });
   });
+
+  // fork: people-tags
+  describe('people ops', () => {
+    it('starts hasPeople with an empty list of ids', () => {
+      const result = updateFilterReducer(
+        { field: 'notes' as const, op: 'contains' as const, value: 'lunch' },
+        { type: 'set-op', op: 'hasPeople' },
+      );
+
+      expect(result).toEqual({ field: 'notes', op: 'hasPeople', value: [] });
+    });
+
+    it('clears the ids when moving between hasPeople and hasFamilies', () => {
+      const result = updateFilterReducer(
+        {
+          field: 'notes' as const,
+          op: 'hasPeople' as const,
+          value: ['person-1'],
+        },
+        { type: 'set-op', op: 'hasFamilies' },
+      );
+
+      expect(result).toEqual({ field: 'notes', op: 'hasFamilies', value: [] });
+    });
+
+    it('turns the ids back into empty text when leaving the people ops', () => {
+      const result = updateFilterReducer(
+        {
+          field: 'notes' as const,
+          op: 'hasFamilies' as const,
+          value: ['family-1'],
+        },
+        { type: 'set-op', op: 'contains' },
+      );
+
+      expect(result).toEqual({ field: 'notes', op: 'contains', value: '' });
+    });
+
+    it('keeps the ids when the op does not change', () => {
+      const result = updateFilterReducer(
+        {
+          field: 'notes' as const,
+          op: 'hasPeople' as const,
+          value: ['person-1'],
+        },
+        { type: 'set-op', op: 'hasPeople' },
+      );
+
+      expect(result.value).toEqual(['person-1']);
+    });
+  });
 });

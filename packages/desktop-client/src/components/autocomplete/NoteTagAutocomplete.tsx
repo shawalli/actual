@@ -16,6 +16,11 @@ import { useFilteredTags } from '#hooks/useTags';
 import { addNotification } from '#notifications/notificationsSlice';
 import { useDispatch } from '#redux';
 
+import {
+  isPersonQuery,
+  NotePersonAutocomplete,
+} from './NotePersonAutocomplete'; // fork: people-tags
+
 type NoteTagAutocompleteProps = {
   inputRef: RefObject<HTMLInputElement | null>;
 };
@@ -102,6 +107,11 @@ export function NoteTagAutocomplete({ inputRef }: NoteTagAutocompleteProps) {
       display: 'none',
     },
   });
+
+  // fork: people-tags
+  if (isPersonQuery(currentWord)) {
+    return <NotePersonAutocomplete inputRef={inputRef} />;
+  }
 
   return (
     <View

@@ -139,6 +139,7 @@ export function personDimension({
   return {
     emptyItems: [...inScope.values(), none],
     usesNotes: true,
+    unmatchedIds: [NO_PERSON_ID, OTHER_PEOPLE_ID],
     resolve: row => {
       // A family counts as each of its current members
       const matched = uniqueById(
@@ -179,6 +180,7 @@ export function familyDimension({
   return {
     emptyItems: [...inScope.values(), none],
     usesNotes: true,
+    unmatchedIds: [NO_FAMILY_ID, OTHER_FAMILIES_ID],
     resolve: row => {
       // Like the hasFamilies filter: a family matches its own handle or any
       // member's handle
@@ -265,4 +267,22 @@ export function groupQueryDataByDimension({
     debts: expand(debts),
     groups: [...groups.values()],
   };
+}
+
+/**
+ * The label of the "show unmatched" option when a Person or Family dimension
+ * is involved, or null when it isn't. `keys` are the note-based dimensions
+ * (Tag, Person, Family) of the report's Split and Series.
+ */
+export function getUnmatchedLabel(keys: string[]): string | null {
+  const kinds = [...new Set(keys)];
+  if (!kinds.some(key => key === 'Person' || key === 'Family')) {
+    return null;
+  }
+  if (kinds.length > 1) {
+    return t('Show unmatched rows');
+  }
+  return kinds[0] === 'Person'
+    ? t('Show transactions without people')
+    : t('Show transactions without a family');
 }

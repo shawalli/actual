@@ -42,6 +42,7 @@ import type { dateRangeProps } from './ReportOptions';
 import { validateEnd, validateStart } from './reportRanges';
 import { setSessionReport } from './setSessionReport';
 import { hasReportDimension } from './spreadsheets/dimensions';
+import { getUnmatchedLabel } from './spreadsheets/peopleDimensions'; // fork: people-reports
 import { TagScopeSelector } from './TagScopeSelector';
 
 type ReportSidebarProps = {
@@ -187,8 +188,15 @@ export function ReportSidebar({
   const noteDimensions = [
     customReportItems.groupBy,
     hasSeries ? customReportItems.seriesBy : undefined,
-  ].filter((key): key is string => key === 'Tag');
-  const unmatchedLabel = noteDimensions.length > 0 ? t('Show untagged') : null;
+  ].filter(
+    (key): key is string =>
+      key === 'Tag' ||
+      key === 'Person' || // fork: people-reports
+      key === 'Family', // fork: people-reports
+  );
+  const unmatchedLabel =
+    getUnmatchedLabel(noteDimensions) ?? // fork: people-reports
+    (noteDimensions.length > 0 ? t('Show untagged') : null);
 
   const onChangeMode = (cond: string) => {
     setSessionReport('mode', cond);

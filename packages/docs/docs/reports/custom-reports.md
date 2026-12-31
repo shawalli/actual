@@ -48,7 +48,7 @@ Series is not available in Time mode or for Budgeted amounts, and it can't be sh
 
 Split and Series can also be **Person** or **Family**, using the `@people` in transaction notes. When a note mentions
 several people, they share the amount evenly. A family counts as each of its members. People outside the chosen scope
-are summed under **Other people**, and notes without people under **No person**.
+are summed under **Other people**, and notes without people under **No person**. To leave these two out of the report, turn off `Show transactions without people` (or `Show transactions without a family`) under Options.
 
 ### Date Filters
 

@@ -3,10 +3,11 @@ import type { PersonEntity, TagEntity } from '@actual-app/core/types/models';
 
 import type { QueryDataEntity } from '#components/reports/ReportOptions';
 
-import { getReportDimension } from './dimensions';
+import { getReportDimension, withoutUnmatched } from './dimensions';
 import type { DimensionContext } from './dimensions';
 import {
   familyDimension,
+  getUnmatchedLabel,
   NO_FAMILY_ID,
   NO_PERSON_ID,
   OTHER_PEOPLE_ID,
@@ -153,6 +154,44 @@ describe('familyDimension', () => {
 
   it('puts people without a family in "No family"', () => {
     expect(shares(dimension, '@alice')).toEqual({ [NO_FAMILY_ID]: 1 });
+  });
+});
+
+describe('withoutUnmatched for people', () => {
+  it('drops "No person" and "Other people"', () => {
+    const scoped = withoutUnmatched(
+      personDimension({
+        ...context,
+        peopleScope: { mode: 'selected', personIds: ['alice', 'bob'] },
+      }),
+    );
+    expect(shares(scoped, 'no people')).toEqual({});
+    expect(shares(scoped, '@carol')).toEqual({});
+    // A shared note only counts the share of the people in scope
+    expect(shares(scoped, '@alice @carol')).toEqual({ alice: 0.5 });
+    expect(scoped.emptyItems.map(item => item.id)).toEqual(['alice', 'bob']);
+  });
+
+  it('drops "No family" and "Other families"', () => {
+    const families = withoutUnmatched(familyDimension(context));
+    expect(shares(families, '@alice')).toEqual({});
+    expect(shares(families, '@joe')).toEqual({ smiths: 1 });
+    expect(families.emptyItems.map(item => item.id)).not.toContain(
+      NO_FAMILY_ID,
+    );
+  });
+});
+
+describe('getUnmatchedLabel', () => {
+  it('names the unmatched rows by the people dimension involved', () => {
+    expect(getUnmatchedLabel(['Tag'])).toBeNull();
+    expect(getUnmatchedLabel(['Person'])).toBe(
+      'Show transactions without people',
+    );
+    expect(getUnmatchedLabel(['Family'])).toBe(
+      'Show transactions without a family',
+    );
+    expect(getUnmatchedLabel(['Person', 'Tag'])).toBe('Show unmatched rows');
   });
 });
 

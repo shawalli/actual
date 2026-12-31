@@ -30,7 +30,7 @@ import type { useSpreadsheet } from '#hooks/useSpreadsheet';
 
 import { calculateLegend } from './calculateLegend';
 import { countFilteredIntervals } from './countFilteredIntervals';
-import { getReportDimension } from './dimensions'; // fork: people-reports
+import { getReportDimension, withoutUnmatched } from './dimensions'; // fork: people-reports
 import { fetchSpreadsheetQueryData } from './fetchSpreadsheetQueryData';
 import { filterEmptyRows } from './filterEmptyRows';
 import {
@@ -253,7 +253,9 @@ export function createCustomSpreadsheet({
           showHiddenCategories,
           showUncategorized,
         ),
-        dimension: peopleDimension,
+        dimension: showUnmatched
+          ? peopleDimension
+          : withoutUnmatched(peopleDimension),
         showEmpty,
       });
       assets = groupedQueryData.assets;

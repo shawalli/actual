@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React from 'react';
 
 import { SvgUserGroup } from '@actual-app/components/icons/v1';

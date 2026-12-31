@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { expect } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 
@@ -63,7 +63,7 @@ export class PeoplePage {
   }
 
   tagCell(text: string | RegExp) {
-    return this.row(text).getByTestId('tag');
+    return this.row(text).getByTestId('handle');
   }
 
   async openPersonForm() {
@@ -88,7 +88,9 @@ export class PeoplePage {
     await this.openPersonForm();
     if (first) await this.form.getByLabel('First name').fill(first);
     if (last) await this.form.getByLabel('Last name').fill(last);
-    if (handle) await this.form.getByLabel('Tag', { exact: true }).fill(handle);
+    if (handle) {
+      await this.form.getByLabel('Handle', { exact: true }).fill(handle);
+    }
     if (description) {
       await this.form.getByLabel('Description').fill(description);
     }
@@ -100,7 +102,9 @@ export class PeoplePage {
   async addFamily({ name, handle, description, members = [] }: FamilyEntry) {
     await this.openFamilyForm();
     await this.form.getByLabel('Family name').fill(name);
-    if (handle) await this.form.getByLabel('Tag', { exact: true }).fill(handle);
+    if (handle) {
+      await this.form.getByLabel('Handle', { exact: true }).fill(handle);
+    }
     if (description) {
       await this.form.getByLabel('Description').fill(description);
     }
@@ -127,7 +131,7 @@ export class PeoplePage {
     await this.page.getByRole('button', { name: action }).click();
   }
 
-  /** Types a new tag into a row's tag cell and presses Enter. */
+  /** Types a new handle into a row's handle cell and presses Enter. */
   async setTag(text: string | RegExp, handle: string) {
     await this.tagCell(text).click();
     const input = this.tagCell(text).getByRole('textbox');

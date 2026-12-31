@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -41,7 +41,7 @@ export function LegacyReview() {
     return (
       <View style={{ gap: 10, alignItems: 'flex-start' }}>
         <Text>
-          {t('You skipped {{count}} tags.', { count: legacy.length })}
+          {t('You skipped {{count}} handles.', { count: legacy.length })}
         </Text>
         <Button variant="primary" onPress={() => setSkipped([])}>
           <Trans>Review them again</Trans>
@@ -52,7 +52,7 @@ export function LegacyReview() {
 
   return (
     <ReviewItem
-      // A fresh form for every tag
+      // A fresh form for every handle
       key={current.id}
       row={current}
       people={people}

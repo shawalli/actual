@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // Shared by the `hasPeople` and `hasFamilies` value editors. The matching and
 // the cross-suggestions (a family's members in the people editor, a person's

@@ -1,6 +1,6 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
-// Grammar and helpers for people-tags (`@handle`). People-tags are a separate
+// Grammar and helpers for people (`@handle`). People are a separate
 // kind from `#tags`: they match case-insensitively and live in their own
 // `people` table.
 //
@@ -33,7 +33,7 @@ function boundaries(word: string) {
 const jsBoundaries = boundaries(WORD);
 
 /**
- * Matches a people-tag in notes. Group 1 is the handle without the `@`, as
+ * Matches a person handle in notes. Group 1 is the handle without the `@`, as
  * typed. The regex is global: use it with `matchAll`/`replace`, which don't
  * share `lastIndex` state between calls.
  */
@@ -91,7 +91,7 @@ export function normalizeHandle(handle: string): string {
   return foldCase(handle.replace(/^@+/, ''));
 }
 
-/** Whether `handle` (without the `@`) is a valid people-tag handle. */
+/** Whether `handle` (without the `@`) is a valid person handle. */
 export function isValidHandle(handle: string): boolean {
   return HANDLE_RE.test(handle);
 }
@@ -264,7 +264,7 @@ function caseInsensitiveChar(char: string) {
 export function makePersonAqlRegex(handle: string): string {
   const bare = handle.replace(/^@+/, '');
   if (!isValidHandle(bare)) {
-    throw new Error(`Invalid people-tag handle: ${JSON.stringify(handle)}`);
+    throw new Error(`Invalid person handle: ${JSON.stringify(handle)}`);
   }
   const body = [...bare].map(caseInsensitiveChar).join('');
   return `${aqlBoundaries.lead}${body}${aqlBoundaries.end}`;

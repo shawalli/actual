@@ -14,7 +14,7 @@ import { getMappings } from '#server/db/mappings';
 import { RuleError } from '#server/errors';
 import { ensureFormulaPreferencesLoaded } from '#server/formulas/bootstrap';
 import { requiredFields, toDateRepr } from '#server/models';
-import { handlesFor, loadPeopleIndex } from '#server/people/people-index'; // fork: people-tags
+import { handlesFor, loadPeopleIndex } from '#server/people/people-index'; // fork: people
 import {
   Action,
   Condition,
@@ -39,7 +39,7 @@ import {
   parseDate,
   subDays,
 } from '#shared/months';
-import { makePersonAqlRegex } from '#shared/people'; // fork: people-tags
+import { makePersonAqlRegex } from '#shared/people'; // fork: people
 import { q } from '#shared/query';
 import { getApproxNumberThreshold, sortNumbers } from '#shared/rules';
 import { extractTagsForFilter, makeTagAqlRegex } from '#shared/tags';
@@ -217,7 +217,7 @@ export async function loadRules() {
     unlistenSync();
   }
   unlistenSync = addSyncListener(onApplySync);
-  loadPeopleIndex(); // fork: people-tags
+  loadPeopleIndex(); // fork: people
 }
 
 export function getRules() {
@@ -586,7 +586,7 @@ export function conditionsToAQL(
       } else if (type === 'string') {
         return {
           [field]: {
-            // fork: people-tags (people ops: their regex handles case)
+            // fork: people (people ops: their regex handles case)
             $transform: ![
               'hasTags',
               'hasAnyTag',
@@ -793,7 +793,7 @@ export function conditionsToAQL(
         };
       }
 
-      // fork: people-tags. AND across the selected items; each one is an
+      // fork: people. AND across the selected items; each one is an
       // OR over its handles (a family's own plus its current members').
       case 'hasPeople':
       case 'hasFamilies': {

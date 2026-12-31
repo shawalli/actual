@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -153,7 +153,7 @@ export function FamilyReviewForm({
 
       <View style={{ gap: 6 }}>
         <Text style={{ fontWeight: 500 }}>
-          <Trans>Tag</Trans>
+          <Trans>Handle</Trans>
         </Text>
         {radio('keep', t('Keep @{{handle}}', { handle: row.handle }))}
         {options.map(option => (
@@ -177,7 +177,7 @@ export function FamilyReviewForm({
           {radio('custom', t('Other:'))}
           <Input
             value={custom}
-            aria-label={t('Custom tag')}
+            aria-label={t('Custom handle')}
             placeholder="@"
             onFocus={() => setChoice('custom')}
             onChange={e => {
@@ -188,7 +188,9 @@ export function FamilyReviewForm({
         </SpaceBetween>
         {choice === 'custom' && !!custom.trim() && !handleOk && (
           <Text style={{ color: theme.errorText }}>
-            <Trans>Tags can use letters, numbers, hyphens and periods.</Trans>
+            <Trans>
+              Handles can use letters, numbers, hyphens and periods.
+            </Trans>
           </Text>
         )}
       </View>
@@ -223,7 +225,7 @@ export function FamilyReviewForm({
                 onChange={lastName => updateMember(member.key, { lastName })}
               />
               <LabeledInput
-                label={t('Tag (optional)')}
+                label={t('Handle (optional)')}
                 value={member.handle}
                 onChange={handle => updateMember(member.key, { handle })}
               />

@@ -43,8 +43,8 @@ import type {
 import { css } from '@emotion/css';
 import { v4 as uuidv4 } from 'uuid';
 
-import { FamilyMultiAutocomplete } from '#components/autocomplete/FamilyMultiAutocomplete'; // fork: people-tags
-import { PeopleMultiAutocomplete } from '#components/autocomplete/PeopleMultiAutocomplete'; // fork: people-tags
+import { FamilyMultiAutocomplete } from '#components/autocomplete/FamilyMultiAutocomplete'; // fork: people
+import { PeopleMultiAutocomplete } from '#components/autocomplete/PeopleMultiAutocomplete'; // fork: people
 import { TagMultiAutocomplete } from '#components/autocomplete/TagMultiAutocomplete';
 import { FinancialText } from '#components/FinancialText';
 import { StatusBadge } from '#components/schedules/StatusBadge';
@@ -362,7 +362,7 @@ function ConditionEditor({
       />
     );
   } else if (type === 'string' && op === 'hasPeople') {
-    // fork: people-tags
+    // fork: people
     valueEditor = (
       <PeopleMultiAutocomplete
         key={inputKey}
@@ -371,7 +371,7 @@ function ConditionEditor({
       />
     );
   } else if (type === 'string' && op === 'hasFamilies') {
-    // fork: people-tags
+    // fork: people
     valueEditor = (
       <FamilyMultiAutocomplete
         key={inputKey}
@@ -995,7 +995,7 @@ function ConditionsList({
         } else if (field === 'op') {
           const op = value;
 
-          // fork: people-tags
+          // fork: people
           // hasPeople and hasFamilies hold an array of ids, which the other
           // string ops can't use, so the value is cleared on the way in, out
           // and between them.

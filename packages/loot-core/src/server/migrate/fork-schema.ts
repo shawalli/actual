@@ -21,7 +21,7 @@ export const FORK_TRANSACTION_COLUMNS = [
   { name: 'isGiftCard', definition: 'INTEGER DEFAULT 0' },
 ];
 
-// People-tags (`@handle`). Families share the `people` table so one
+// People (`@handle`). Families share the `people` table so one
 // handle namespace covers both. No UNIQUE index on `handle`: CRDT sync
 // applies each column separately, so two devices creating the same
 // handle offline would make the second sync throw. The people handlers

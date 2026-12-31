@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import type { Locator, Page } from '@playwright/test';
 
 import type { AccountPage } from './account-page';

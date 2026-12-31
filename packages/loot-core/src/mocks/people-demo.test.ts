@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { extractPeopleFromText } from '#shared/people';
 
 import { withDemoPeople } from './people-demo';

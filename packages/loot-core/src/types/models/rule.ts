@@ -42,7 +42,7 @@ type BaseConditionEntity<
   op: Op;
   value: Op extends 'oneOf' | 'notOneOf'
     ? Array<FieldValueTypes[Field]>
-    : Op extends 'hasPeople' | 'hasFamilies' // fork: people-tags
+    : Op extends 'hasPeople' | 'hasFamilies' // fork: people
       ? string[]
       : Op extends 'isbetween'
         ? Field extends 'date'
@@ -111,8 +111,8 @@ export type RuleConditionEntity =
       | 'matches'
       | 'hasTags'
       | 'hasAnyTag'
-      | 'hasPeople' // fork: people-tags: ids of people
-      | 'hasFamilies' // fork: people-tags: ids of families
+      | 'hasPeople' // fork: people: ids of people
+      | 'hasFamilies' // fork: people: ids of families
     >
   | BaseConditionEntity<
       'payee',

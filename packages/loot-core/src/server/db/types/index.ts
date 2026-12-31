@@ -388,7 +388,7 @@ export type DbTag = {
   hidden?: 1 | 0;
 };
 
-// fork: people-tags
+// fork: people
 export type DbPerson = {
   id: string;
   kind: 'person' | 'family';
@@ -403,7 +403,7 @@ export type DbPerson = {
   legacy: 1 | 0;
 };
 
-// fork: people-tags
+// fork: people
 export type DbFamilyMember = {
   id: string;
   family_id: DbPerson['id'];

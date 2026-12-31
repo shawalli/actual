@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import * as peopleDb from '#server/db/people';

@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 

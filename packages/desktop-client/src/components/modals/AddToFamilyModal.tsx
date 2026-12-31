@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -275,11 +275,11 @@ export function AddToFamilyModal({
                       <Text
                         style={{ fontSize: 12, color: theme.tableTextLight }}
                       >
-                        <Trans>Tag</Trans>
+                        <Trans>Handle</Trans>
                       </Text>
                       <Input
                         value={newHandle}
-                        aria-label={t('Tag')}
+                        aria-label={t('Handle')}
                         placeholder={generated ? `@${generated}` : '@'}
                         onChange={e => setNewHandle(e.target.value)}
                       />
@@ -288,7 +288,7 @@ export function AddToFamilyModal({
                       <View style={{ gap: 4 }}>
                         <Text style={{ color: theme.errorText }}>
                           {t(
-                            '@{{handle}} is already taken. Pick another tag or type one.',
+                            '@{{handle}} is already taken. Pick another handle or type one.',
                             { handle: generated },
                           )}
                         </Text>
@@ -312,7 +312,7 @@ export function AddToFamilyModal({
                           {isValidHandle(handle)
                             ? t('@{{handle}} is already taken.', { handle })
                             : t(
-                                'Tags can use letters, numbers, hyphens and periods.',
+                                'Handles can use letters, numbers, hyphens and periods.',
                               )}
                         </Text>
                       )}

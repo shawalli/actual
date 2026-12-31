@@ -1,16 +1,16 @@
 import { parseNotes, removeTagFromNotes } from './linkParser';
-import type { PersonSegment, TagSegment } from './linkParser'; // fork: people-tags
+import type { PersonSegment, TagSegment } from './linkParser'; // fork: people
 
 function getTags(notes: string): TagSegment[] {
   return parseNotes(notes).filter(segment => segment.type === 'tag');
 }
 
-// fork: people-tags
+// fork: people
 function getPeople(notes: string): PersonSegment[] {
   return parseNotes(notes).filter(segment => segment.type === 'person');
 }
 
-// fork: people-tags
+// fork: people
 function textOf(notes: string): string {
   return parseNotes(notes)
     .filter(segment => segment.type === 'text')
@@ -215,8 +215,8 @@ describe('linkParser', () => {
       });
     });
   });
-  // fork: people-tags
-  describe('person tags', () => {
+  // fork: people
+  describe('person handles', () => {
     it('should parse a single @handle', () => {
       expect(parseNotes('@alice')).toEqual([
         {

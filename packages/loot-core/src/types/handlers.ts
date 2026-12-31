@@ -11,7 +11,7 @@ import type { ForecastHandlers } from '#server/forecast/app';
 import type { FormulasHandlers } from '#server/formulas/app';
 import type { NotesHandlers } from '#server/notes/app';
 import type { PayeesHandlers } from '#server/payees/app';
-import type { PeopleHandlers } from '#server/people/app'; // fork: people-tags
+import type { PeopleHandlers } from '#server/people/app'; // fork: people
 import type { PreferencesHandlers } from '#server/preferences/app';
 import type { ReportsHandlers } from '#server/reports/app';
 import type { RulesHandlers } from '#server/rules/app';
@@ -49,7 +49,7 @@ export type Handlers = {} & ServerHandlers &
   BudgetFileHandlers &
   EncryptionHandlers &
   TagsHandlers &
-  PeopleHandlers & // fork: people-tags
+  PeopleHandlers & // fork: people
   StorageHandlers &
   AuthHandlers;
 

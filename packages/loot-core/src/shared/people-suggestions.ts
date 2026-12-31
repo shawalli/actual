@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // Suggestions for the "has people" and "has families" value editors.
 // Typing a person in the families editor suggests their families; typing a

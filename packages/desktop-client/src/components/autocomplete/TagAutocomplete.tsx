@@ -17,12 +17,12 @@ import { css } from '@emotion/css';
 
 import { useCurrentWordRange } from '#hooks/useCurrentWordRange';
 import { useCursorPosition } from '#hooks/useCursorPosition';
-import { useFilteredPeople } from '#hooks/usePeople'; // fork: people-tags
-import { usePersonCSS } from '#hooks/usePersonCSS'; // fork: people-tags
+import { useFilteredPeople } from '#hooks/usePeople'; // fork: people
+import { usePersonCSS } from '#hooks/usePersonCSS'; // fork: people
 import { useTagCSS } from '#hooks/useTagCSS';
 import { useFilteredTags } from '#hooks/useTags';
 
-import { isPersonQuery } from './NotePersonAutocomplete'; // fork: people-tags
+import { isPersonQuery } from './NotePersonAutocomplete'; // fork: people
 
 export type TagAutocompleteProps = {
   inputValue: string;
@@ -44,7 +44,7 @@ export function TagAutocomplete({
 }: TagAutocompleteProps) {
   const { t } = useTranslation();
   const getTagCSS = useTagCSS({ ellipsis: true });
-  const getPersonCSS = usePersonCSS({ ellipsis: true }); // fork: people-tags
+  const getPersonCSS = usePersonCSS({ ellipsis: true }); // fork: people
   const autocompleteId = useId();
   const id = useCallback(
     (itemId: string) => autocompleteId + '|' + itemId,
@@ -57,14 +57,14 @@ export function TagAutocomplete({
   const currentWord = inputValue.slice(startIdx, endIdx);
 
   const { data: filteredTags, refetch } = useFilteredTags(currentWord, true);
-  // fork: people-tags
+  // fork: people
   const isPeopleWord = isPersonQuery(currentWord);
   const { data: filteredPeople } = useFilteredPeople(
     isPeopleWord ? currentWord.slice(1) : '',
     isPeopleWord,
   );
   const filteredItems = useMemo(() => {
-    // fork: people-tags
+    // fork: people
     // A single leading `@` suggests people and families instead of tags.
     if (isPeopleWord) {
       return filteredPeople.map(person => ({
@@ -78,7 +78,7 @@ export function TagAutocomplete({
       filteredTags?.map(tag => ({
         ...tag,
         name: '#' + tag.tag,
-        isPerson: false, // fork: people-tags
+        isPerson: false, // fork: people
       })) ?? [];
 
     const isValidTag = currentWord.startsWith('#') && currentWord.length > 1;
@@ -90,11 +90,11 @@ export function TagAutocomplete({
         id: 'create_tag',
         name: `${currentWordSingleHash}`,
         tag: currentWordSingleHash.slice(1),
-        isPerson: false, // fork: people-tags
+        isPerson: false, // fork: people
       });
     }
     return tagArr;
-  }, [filteredTags, currentWord, isPeopleWord, filteredPeople]); // fork: people-tags
+  }, [filteredTags, currentWord, isPeopleWord, filteredPeople]); // fork: people
 
   const [isOpen, setIsOpen] = useState(false);
   const showPopup = isOpen && filteredItems.length > 0;
@@ -132,7 +132,7 @@ export function TagAutocomplete({
     const space = nextChar === ' ' ? '' : ' ';
     const newValue =
       inputValue.slice(0, startIdx) +
-      (tagObj.isPerson ? '@' : '#') + // fork: people-tags
+      (tagObj.isPerson ? '@' : '#') + // fork: people
       tagObj.tag +
       space +
       inputValue.slice(endIdx);
@@ -280,7 +280,7 @@ export function TagAutocomplete({
               ) : (
                 <div
                   className={
-                    item.isPerson // fork: people-tags
+                    item.isPerson // fork: people
                       ? getPersonCSS(item.tag)
                       : getTagCSS(item.tag)
                   }

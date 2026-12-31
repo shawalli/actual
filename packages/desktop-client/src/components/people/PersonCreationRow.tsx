@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, Ref } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -161,7 +161,7 @@ export function PersonCreationRow({
           field(t('Family name'), lastName, setLastName, undefined, firstInput)
         )}
         {field(
-          t('Tag'),
+          t('Handle'),
           handle,
           setHandle,
           generated ? `@${generated}` : t('Generated from the name'),
@@ -187,9 +187,12 @@ export function PersonCreationRow({
       {generatedTaken && !handle && (
         <View style={{ gap: 4 }}>
           <Text style={{ color: theme.errorText }}>
-            {t('@{{handle}} is already taken. Pick another tag or type one.', {
-              handle: generated,
-            })}
+            {t(
+              '@{{handle}} is already taken. Pick another handle or type one.',
+              {
+                handle: generated,
+              },
+            )}
           </Text>
           {suggestions.length > 0 && (
             <SpaceBetween gap={6} wrap>
@@ -209,7 +212,7 @@ export function PersonCreationRow({
       )}
       {!!handle.trim() && !isValidHandle(effectiveHandle) && (
         <Text style={{ color: theme.errorText }}>
-          <Trans>Tags can use letters, numbers, hyphens and periods.</Trans>
+          <Trans>Handles can use letters, numbers, hyphens and periods.</Trans>
         </Text>
       )}
       {!!handle.trim() &&

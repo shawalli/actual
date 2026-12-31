@@ -15,7 +15,7 @@ import { pushModal } from './modals/modalsSlice';
 import { addNotification } from './notifications/notificationsSlice';
 import type { Notification } from './notifications/notificationsSlice';
 import { payeeQueries } from './payees';
-import { peopleQueries } from './people'; // fork: people-tags
+import { peopleQueries } from './people'; // fork: people
 import { loadPrefs } from './prefs/prefsSlice';
 import type { AppStore } from './redux/store';
 import { dashboardQueries, reportQueries } from './reports';
@@ -186,7 +186,7 @@ export function listenForSyncEvent(store: AppStore, queryClient: QueryClient) {
         });
       }
 
-      // fork: people-tags
+      // fork: people
       if (
         tables.includes('people') ||
         tables.includes('people_family_members')

@@ -396,7 +396,7 @@ export function FinancesApp() {
                         </SidebarMenuRoute>
                       }
                     />
-                    {/* fork: people-tags */}
+                    {/* fork: people */}
                     <Route
                       path="/people"
                       element={
@@ -482,7 +482,7 @@ export function FinancesApp() {
                           </SidebarMenuRoute>
                         }
                       />
-                      {/* fork: people-tags */}
+                      {/* fork: people */}
                       <Route
                         path="people"
                         element={

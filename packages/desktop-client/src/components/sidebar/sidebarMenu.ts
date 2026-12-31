@@ -4,7 +4,7 @@ export const SIDEBAR_MENU_ITEM_IDS = [
   'schedules',
   'payees',
   'tags',
-  'people', // fork: people-tags
+  'people', // fork: people
   'rules',
   'bank-sync',
 ] as const;
@@ -20,7 +20,7 @@ const SETTINGS_SECTION_IDS = [
   'schedules',
   'payees',
   'tags',
-  'people', // fork: people-tags
+  'people', // fork: people
   'rules',
   'bank-sync',
 ] as const;

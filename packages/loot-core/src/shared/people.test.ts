@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { regexp } from '#platform/server/sqlite/regexp';
 
 import {
@@ -396,7 +396,7 @@ describe('makePersonAqlRegex', () => {
     '.*',
     '',
   ])('rejects regex metacharacters: %j', handle => {
-    expect(() => makePersonAqlRegex(handle)).toThrow(/Invalid people-tag/);
+    expect(() => makePersonAqlRegex(handle)).toThrow(/Invalid person handle/);
   });
 
   // The AQL regex runs without the `u` flag, so it approximates `\p{L}`.

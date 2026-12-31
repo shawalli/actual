@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useHotkeys } from 'react-hotkeys-hook';
 import { useTranslation } from 'react-i18next';
 
@@ -14,7 +14,7 @@ import {
   useUnhidePeopleMutation,
 } from '#people';
 
-type Actions = 'rename-tag' | 'add-to-family' | 'delete' | 'hide' | 'unhide';
+type Actions = 'rename-handle' | 'add-to-family' | 'delete' | 'hide' | 'unhide';
 
 type SelectedPeopleButtonProps = {
   kind: 'person' | 'family';
@@ -49,7 +49,7 @@ export function SelectedPeopleButton({
   }
 
   function handleSelect(name: Actions, ids: string[]) {
-    if (name === 'rename-tag') {
+    if (name === 'rename-handle') {
       startRename(ids[0]);
     } else if (name === 'add-to-family') {
       addToFamily(ids, {
@@ -100,8 +100,8 @@ export function SelectedPeopleButton({
         ...(isSingleSelection
           ? [
               {
-                name: 'rename-tag',
-                text: t('Rename tag'),
+                name: 'rename-handle',
+                text: t('Rename handle'),
                 key: 'R',
               } satisfies MenuItemObject<Actions>,
             ]

@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useState } from 'react';
 
 import type { PersonEntity } from '@actual-app/core/types/models';

@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { initServer } from '@actual-app/core/platform/client/connection';
 import type { PersonEntity } from '@actual-app/core/types/models';
 import { act, render, screen } from '@testing-library/react';

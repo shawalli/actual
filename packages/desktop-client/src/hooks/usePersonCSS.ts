@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useCallback } from 'react';
 
 import { theme as themeStyle } from '@actual-app/components/theme';
@@ -20,9 +20,9 @@ type PersonPillColors = {
 export function getPersonCSSColors(color?: string | null): PersonPillColors {
   if (!color) {
     return {
-      color: themeStyle.notePersonTagText,
-      backgroundColor: themeStyle.notePersonTagBackground,
-      backgroundColorHovered: themeStyle.notePersonTagBackgroundHover,
+      color: themeStyle.notePersonHandleText,
+      backgroundColor: themeStyle.notePersonHandleBackground,
+      backgroundColorHovered: themeStyle.notePersonHandleBackgroundHover,
       isCustomColor: false,
     };
   }

@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // The `hasPeople` / `hasFamilies` ops: AQL (filters) and in-memory
 // evaluation (rules), which must agree.

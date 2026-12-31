@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import type { RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -58,8 +58,8 @@ export function usePersonRowMenu(
     items: [
       isSingleAction && {
         name: 'rename',
-        text: t('Rename tag'),
-        onClick: () => onEdit(person.id, 'tag'),
+        text: t('Rename handle'),
+        onClick: () => onEdit(person.id, 'handle'),
       },
       // Only people can join a family, so a family row doesn't get this
       person.kind === 'person' && {

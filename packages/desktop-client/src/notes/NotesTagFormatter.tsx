@@ -3,17 +3,17 @@ import React, { Fragment } from 'react';
 import { useResponsive } from '@actual-app/components/hooks/useResponsive';
 
 import { DesktopLinkedNotes } from './DesktopLinkedNotes';
-import { DesktopPersonNotes } from './DesktopPersonNotes'; // fork: people-tags
+import { DesktopPersonNotes } from './DesktopPersonNotes'; // fork: people
 import { DesktopTaggedNotes } from './DesktopTaggedNotes';
 import { parseNotes, removeTagFromNotes } from './linkParser';
 import { MobileLinkedNotes } from './MobileLinkedNotes';
-import { MobilePersonNotes } from './MobilePersonNotes'; // fork: people-tags
+import { MobilePersonNotes } from './MobilePersonNotes'; // fork: people
 import { MobileTaggedNotes } from './MobileTaggedNotes';
 
 type NotesTagFormatterProps = {
   notes: string;
   /**
-   * Called with the chip's text when a tag is pressed. Fork: people-tags
+   * Called with the chip's text when a tag is pressed. Fork: people
    * chips call it too, with the `@handle` text, so callers tell the two apart
    * by the first character.
    */
@@ -75,7 +75,7 @@ export function NotesTagFormatter({
               />
             );
 
-          // fork: people-tags
+          // fork: people
           case 'person':
             if (isNarrowWidth) {
               return (

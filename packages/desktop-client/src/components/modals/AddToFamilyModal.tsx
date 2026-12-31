@@ -22,6 +22,7 @@ import { Modal, ModalCloseButton, ModalHeader } from '#components/common/Modal';
 import { usePeople } from '#hooks/usePeople';
 import { usePersonCSS } from '#hooks/usePersonCSS';
 import type { Modal as ModalType } from '#modals/modalsSlice';
+import { DesktopPersonNotes } from '#notes/DesktopPersonNotes';
 import { useMoveToFamilyMutation } from '#people';
 
 type AddToFamilyModalProps = Extract<
@@ -40,7 +41,11 @@ const familyName = (family: PersonEntity) =>
  * is already in another family is moved: they leave it. That is confirmed
  * first, since it changes the other family.
  */
-export function AddToFamilyModal({ personIds, onDone }: AddToFamilyModalProps) {
+export function AddToFamilyModal({
+  personIds: initialPersonIds,
+  onDone,
+  onRemove,
+}: AddToFamilyModalProps) {
   const { t } = useTranslation();
   const getPersonCSS = usePersonCSS();
   const { data: people = [] } = usePeople();
@@ -49,6 +54,8 @@ export function AddToFamilyModal({ personIds, onDone }: AddToFamilyModalProps) {
   const families = people.filter(
     person => person.kind === 'family' && !person.hidden,
   );
+  // Starts as the selection; the pills' x buttons take people out of it
+  const [personIds, setPersonIds] = useState(initialPersonIds);
   const selected = personIds
     .map(id => people.find(person => person.id === id))
     .filter(person => person != null);
@@ -115,6 +122,15 @@ export function AddToFamilyModal({ personIds, onDone }: AddToFamilyModalProps) {
     (target === 'existing'
       ? !!familyId
       : !!newName.trim() && isValidHandle(handle) && !isTaken(handle));
+
+  function removePerson(id: string, close: () => void) {
+    const rest = personIds.filter(personId => personId !== id);
+    setPersonIds(rest);
+    setConfirming(false);
+    onRemove?.(id);
+    // Nobody left to add
+    if (rest.length === 0) close();
+  }
 
   function submit(close: () => void) {
     moveToFamily(
@@ -191,12 +207,15 @@ export function AddToFamilyModal({ personIds, onDone }: AddToFamilyModalProps) {
               <>
                 <SpaceBetween gap={8}>
                   {selected.map(person => (
-                    <span
+                    <DesktopPersonNotes
                       key={person.id}
-                      className={getPersonCSS(person.handle)}
-                    >
-                      @{person.handle}
-                    </span>
+                      content={`@${person.handle}`}
+                      handle={person.handle}
+                      onRemove={() =>
+                        removePerson(person.id, () => state.close())
+                      }
+                      separator=""
+                    />
                   ))}
                 </SpaceBetween>
 

@@ -112,7 +112,7 @@ export const FamilyRow = memo(
 
         <MembersCell family={family} />
 
-        <Cell width={120} plain style={{ padding: '5px', display: 'block' }}>
+        <Cell width={115} plain style={{ padding: '5px', display: 'block' }}>
           <PersonEditor person={family} ref={colorButtonRef} />
         </Cell>
 

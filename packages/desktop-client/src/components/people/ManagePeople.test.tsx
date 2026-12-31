@@ -104,6 +104,30 @@ describe('ManagePeople', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows which family each person is in', async () => {
+    const solo: PersonEntity = {
+      ...jane,
+      id: 'solo',
+      handle: 'sam-solo',
+      firstName: 'Sam',
+      lastName: 'Solo',
+    };
+    const doe: PersonEntity = {
+      ...smiths,
+      id: 'does',
+      handle: 'doe-family',
+      lastName: 'Doe',
+      memberIds: ['jane'],
+    };
+    setup([jane, solo, smiths, doe]);
+    await act(() => Promise.resolve());
+
+    expect(screen.getByText('Family', { exact: true })).toBeInTheDocument();
+    const cells = screen.getAllByTestId('family').map(cell => cell.textContent);
+    // Jane is in two families, Sam in none
+    expect(cells).toEqual(['Doe, Smiths', '']);
+  });
+
   it('adds a person, generating the handle from the name', async () => {
     const { calls } = setup([jane]);
     await act(() => Promise.resolve());

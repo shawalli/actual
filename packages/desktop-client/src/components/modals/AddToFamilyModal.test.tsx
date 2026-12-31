@@ -59,10 +59,11 @@ async function setup(
     'families-suggest-handles': async () => ['smith-family-2', 'the-smiths'],
   });
   const onDone = vi.fn();
+  const onRemove = vi.fn();
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(peopleQueries.list().queryKey, people);
   const store = configureTestAppStore({ queryClient });
-  const options = { personIds, onDone };
+  const options = { personIds, onDone, onRemove };
   store.dispatch(
     pushModal({ modal: { name: 'people-add-to-family', options } }),
   );
@@ -72,7 +73,7 @@ async function setup(
     </TestProviders>,
   );
   await act(() => Promise.resolve());
-  return { calls, onDone };
+  return { calls, onDone, onRemove };
 }
 
 describe('AddToFamilyModal', () => {
@@ -158,6 +159,37 @@ describe('AddToFamilyModal', () => {
         newFamily: { lastName: 'Smith', handle: 'smith-family-2' },
       },
     ]);
+  });
+
+  it("takes someone out of the list with their pill's x, and out of the selection", async () => {
+    const { calls, onRemove } = await setup(['sam', 'jane']);
+    expect(
+      screen.getByRole('heading', { name: 'Add 2 people to a family' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('Remove @jane-smith'));
+
+    expect(onRemove).toHaveBeenCalledWith('jane');
+    expect(
+      screen.getByRole('heading', { name: 'Add 1 people to a family' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByLabelText('Remove @jane-smith'),
+    ).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(calls).toEqual([{ personIds: ['sam'], familyId: 'smiths' }]);
+  });
+
+  it('drops the warning once the person who needed it is removed', async () => {
+    await setup(['sam', 'joe']);
+    await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(screen.getByText('Joe Doe is in Doe')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await userEvent.click(screen.getByLabelText('Remove @joe-doe'));
+
+    expect(screen.getByRole('button', { name: 'Add' })).toBeInTheDocument();
   });
 
   it('starts on a new family when there are no families yet', async () => {

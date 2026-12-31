@@ -53,7 +53,7 @@ export function HandleCell({
   return (
     <>
       <InputCell
-        width={170}
+        width={150}
         name="tag"
         textAlign="flex"
         exposed={focusedField === 'tag'}
@@ -70,7 +70,7 @@ export function HandleCell({
           onKeyDownCapture: onKeyDown,
         }}
       />
-      <Cell width={60} plain style={{ padding: '0 4px' }}>
+      <Cell width={55} plain style={{ padding: '0 4px' }}>
         {person.handleCustom && generatedHandle && (
           <Button
             variant="bare"

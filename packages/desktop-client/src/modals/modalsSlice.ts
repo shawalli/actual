@@ -663,6 +663,9 @@ export type Modal =
         personIds: string[];
         /** Called once they've been added, e.g. to clear a selection. */
         onDone?: () => void;
+        /** Called when someone is taken out of the dialog's list, so the
+         * caller can drop them from its selection too. */
+        onRemove?: (personId: string) => void;
       };
     }
   // fork: people-tags

@@ -52,7 +52,10 @@ export function SelectedPeopleButton({
     if (name === 'rename-tag') {
       startRename(ids[0]);
     } else if (name === 'add-to-family') {
-      addToFamily(ids, () => dispatch({ type: 'select-none' }));
+      addToFamily(ids, {
+        onDone: () => dispatch({ type: 'select-none' }),
+        onRemove: id => dispatch({ type: 'select', id }),
+      });
     } else if (name === 'delete') {
       handleDelete(ids);
     } else if (name === 'hide') {
@@ -73,7 +76,10 @@ export function SelectedPeopleButton({
   useHotkeys(
     'f',
     () =>
-      addToFamily([...selectedItems], () => dispatch({ type: 'select-none' })),
+      addToFamily([...selectedItems], {
+        onDone: () => dispatch({ type: 'select-none' }),
+        onRemove: id => dispatch({ type: 'select', id }),
+      }),
     { enabled: enabled && kind === 'person' },
   );
   useHotkeys('d', () => handleDelete([...selectedItems]), { enabled });

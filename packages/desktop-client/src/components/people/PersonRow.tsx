@@ -7,6 +7,7 @@ import { generateHandle } from '@actual-app/core/shared/people';
 import type { PersonEntity } from '@actual-app/core/types/models';
 
 import { Cell, InputCell, Row, SelectCell } from '#components/table';
+import { usePeople } from '#hooks/usePeople';
 import { useProperFocus } from '#hooks/useProperFocus';
 import { useRenamePersonWithPreview } from '#hooks/useRenamePersonWithPreview';
 import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
@@ -32,6 +33,16 @@ export const PersonRow = memo(
     const selectedIds = useSelectedItems();
     const selected = selectedIds.has(person.id);
     const triggerRef = useRef(null);
+    const { data: allPeople = [] } = usePeople();
+    // A person can be in more than one family, so list every one
+    const familyNames = allPeople
+      .filter(
+        family =>
+          family.kind === 'family' &&
+          (family.memberIds ?? []).includes(person.id),
+      )
+      .map(family => family.lastName || `@${family.handle}`)
+      .sort((a, b) => a.localeCompare(b));
     const colorButtonRef = useRef(null);
     useProperFocus(colorButtonRef, focusedField === 'color');
     const { mutate: updatePerson } = useUpdatePersonMutation();
@@ -63,7 +74,7 @@ export const PersonRow = memo(
 
     const nameCell = (field: 'firstName' | 'lastName', name: string) => (
       <InputCell
-        width={140}
+        width={110}
         name={name}
         textAlign="flex"
         exposed={focusedField === name}
@@ -117,7 +128,14 @@ export const PersonRow = memo(
           onRename={handle => void rename(person, handle)}
         />
 
-        <Cell width={120} plain style={{ padding: '5px', display: 'block' }}>
+        <Cell
+          width={130}
+          value={familyNames.join(', ')}
+          valueStyle={{ opacity: person.hidden ? 0.5 : undefined }}
+          name="family"
+        />
+
+        <Cell width={115} plain style={{ padding: '5px', display: 'block' }}>
           <PersonEditor person={person} ref={colorButtonRef} />
         </Cell>
 

@@ -66,9 +66,13 @@ export function usePersonRowMenu(
         name: 'add-to-family',
         text: t('Add to family…'),
         onClick: () =>
-          addToFamily(contextActionIds, () =>
-            dispatchSelected({ type: 'select-none' }),
-          ),
+          addToFamily(contextActionIds, {
+            onDone: () => dispatchSelected({ type: 'select-none' }),
+            // 'select' toggles, so only touch people who are in the selection
+            onRemove: id => {
+              if (selectedIds.has(id)) dispatchSelected({ type: 'select', id });
+            },
+          }),
       },
       {
         name: 'delete',

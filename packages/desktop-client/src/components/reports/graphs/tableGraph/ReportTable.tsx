@@ -97,6 +97,8 @@ export function ReportTable({
         showOffBudget={showOffBudget}
         interval={interval}
         scopeTagNames={data.scopeTagNames}
+        splitBy={data.splitBy}
+        splitScopeTagNames={data.splitScopeTagNames}
       />
     );
   };
@@ -129,6 +131,8 @@ export function ReportTable({
         height={32 + scrollWidthTotals}
         interval={interval}
         scopeTagNames={data.scopeTagNames}
+        splitBy={data.splitBy}
+        splitScopeTagNames={data.splitScopeTagNames}
         colorized
       />
     );

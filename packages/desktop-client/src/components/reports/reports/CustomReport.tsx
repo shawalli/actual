@@ -50,6 +50,7 @@ import { ReportSidebar } from '#components/reports/ReportSidebar';
 import { ReportSummary } from '#components/reports/ReportSummary';
 import { ReportTopbar } from '#components/reports/ReportTopbar';
 import type { SavedStatus } from '#components/reports/SaveReportMenu';
+import { getSeriesGraphProps } from '#components/reports/seriesGraphProps';
 import { setSessionReport } from '#components/reports/setSessionReport';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
@@ -572,7 +573,12 @@ function CustomReportInner({
     firstDayOfWeekIdx,
   ]);
 
-  const hasSeries = mode === 'total' && !!seriesBy;
+  const {
+    hasSeries,
+    mode: graphMode,
+    groupBy: graphGroupBy,
+    splitBy,
+  } = getSeriesGraphProps({ mode, groupBy, seriesBy });
 
   const getGraphData = useMemo(() => {
     const props = {
@@ -597,7 +603,7 @@ function CustomReportInner({
       graphType,
     };
 
-    if (hasSeries) {
+    if (hasSeries && seriesBy) {
       return createSeriesSpreadsheet({
         ...props,
         seriesBy,
@@ -1120,11 +1126,11 @@ function CustomReportInner({
                   <ChooseGraph
                     data={data}
                     filters={conditions}
-                    mode={hasSeries ? 'time' : mode}
+                    mode={graphMode}
                     graphType={graphType}
                     balanceType={balanceType}
-                    groupBy={hasSeries ? seriesBy : groupBy}
-                    splitBy={hasSeries ? groupBy : undefined}
+                    groupBy={graphGroupBy}
+                    splitBy={splitBy}
                     interval={interval}
                     setScrollWidth={setScrollWidth}
                     viewLabels={viewLabels}
@@ -1160,7 +1166,7 @@ function CustomReportInner({
                 {viewLegend && (
                   <ReportLegend
                     legend={data.legend}
-                    groupBy={hasSeries ? seriesBy : groupBy}
+                    groupBy={graphGroupBy}
                     interval={interval}
                   />
                 )}

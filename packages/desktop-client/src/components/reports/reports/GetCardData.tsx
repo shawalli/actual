@@ -21,8 +21,11 @@ import { ChooseGraph } from '#components/reports/ChooseGraph';
 import { getLiveRange } from '#components/reports/getLiveRange';
 import { LoadingIndicator } from '#components/reports/LoadingIndicator';
 import { ReportOptions } from '#components/reports/ReportOptions';
+import { getSeriesGraphProps } from '#components/reports/seriesGraphProps';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
+import { createSeriesSpreadsheet } from '#components/reports/spreadsheets/series-spreadsheet';
+import { normalizeTagScope } from '#components/reports/tagScope';
 import { useReport } from '#components/reports/useReport';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useSyncedPref } from '#hooks/useSyncedPref';
@@ -114,6 +117,13 @@ export function GetCardData({
     endDate = dateEnd || report.endDate;
   }
 
+  const {
+    hasSeries,
+    mode: graphMode,
+    groupBy: graphGroupBy,
+    splitBy,
+  } = getSeriesGraphProps(report);
+
   const fromDate = convertFromDate(report.interval);
   const rangeInclusive = convertRangeInclusive(report.interval);
 
@@ -154,7 +164,7 @@ export function GetCardData({
     });
   }, [report, categories, startDate, endDate, firstDayOfWeekIdx, budgetType]);
   const getGraphData = useMemo(() => {
-    return createCustomSpreadsheet({
+    const props = {
       startDate,
       endDate,
       interval: report.interval,
@@ -166,7 +176,6 @@ export function GetCardData({
       showOffBudget: report.showOffBudget,
       showHiddenCategories: report.showHiddenCategories,
       showUncategorized: report.showUncategorized,
-      trimIntervals: report.trimIntervals,
       groupBy: report.groupBy,
       balanceTypeOp: ReportOptions.balanceTypeMap.get(report.balanceType),
       payees,
@@ -174,12 +183,27 @@ export function GetCardData({
       tags,
       tagScope: report.tagScope,
       graphType: report.graphType,
-      firstDayOfWeekIdx,
       sortByOp: report.sortBy,
+    };
+
+    if (hasSeries && report.seriesBy) {
+      return createSeriesSpreadsheet({
+        ...props,
+        seriesBy: report.seriesBy,
+        seriesTagScope: normalizeTagScope(report.seriesTagScope),
+        tagMatchMode: report.tagMatchMode ?? 'combine',
+      });
+    }
+
+    return createCustomSpreadsheet({
+      ...props,
+      trimIntervals: report.trimIntervals,
+      firstDayOfWeekIdx,
       dateFormat,
     });
   }, [
     report,
+    hasSeries,
     categories,
     payees,
     accounts,
@@ -195,17 +219,22 @@ export function GetCardData({
   const graphData = useReport('default' + report.name, getGraphData);
   const groupedData = useReport('grouped' + report.name, getGroupData);
 
-  const data =
-    graphData && groupedData ? { ...graphData, groupedData } : graphData;
+  // A series breaks each bar down, so the category groups don't apply
+  const data = hasSeries
+    ? graphData && { ...graphData, groupedData: null }
+    : graphData && groupedData
+      ? { ...graphData, groupedData }
+      : graphData;
 
   return data?.data ? (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
       <ChooseGraph
         data={data}
-        mode={report.mode}
+        mode={graphMode}
         graphType={report.graphType}
         balanceType={report.balanceType}
-        groupBy={report.groupBy}
+        groupBy={graphGroupBy}
+        splitBy={splitBy}
         interval={report.interval}
         compact
         style={{ height: 'auto', flex: 1 }}

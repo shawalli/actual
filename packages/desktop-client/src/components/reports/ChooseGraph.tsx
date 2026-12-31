@@ -117,6 +117,25 @@ export function ChooseGraph({
       />
     );
   }
+  if (graphType === 'BarGraph' && splitBy) {
+    // A series breaks each bar down, so show its items side by side
+    return (
+      <StackedBarGraph
+        style={graphStyle}
+        compact={compact}
+        data={data}
+        filters={filters}
+        viewLabels={viewLabels}
+        balanceTypeOp={balanceTypeOp}
+        groupBy={groupBy}
+        showHiddenCategories={showHiddenCategories}
+        showOffBudget={showOffBudget}
+        showTooltip={showTooltip}
+        interval={interval}
+        stacked={false}
+      />
+    );
+  }
   if (graphType === 'BarGraph') {
     return (
       <BarGraph

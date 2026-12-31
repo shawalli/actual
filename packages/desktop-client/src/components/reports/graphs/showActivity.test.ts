@@ -300,4 +300,103 @@ describe('showActivity', () => {
       ).toEqual(['date', 'date']);
     },
   );
+
+  it('adds a second filter for the split item of a series report', () => {
+    const navigate = vi.fn();
+
+    showActivity({
+      navigate,
+      categories,
+      accounts,
+      balanceTypeOp: 'totalTotals',
+      filters: [],
+      showHiddenCategories: true,
+      showOffBudget: true,
+      type: 'totals',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      field: 'payee',
+      id: 'payee-1',
+      split: { field: 'group', id: 'group-1' },
+    });
+
+    const [, options] = navigate.mock.calls[0];
+
+    expect(options.state.filterConditions).toEqual([
+      { field: 'payee', op: 'is', value: 'payee-1', type: 'id' },
+      { field: 'category_group', op: 'is', value: 'group-1', type: 'id' },
+      { field: 'date', op: 'gte', value: '2026-01-01', type: 'date' },
+      {
+        field: 'date',
+        op: 'lte',
+        value: '2026-12-31',
+        options: { date: true },
+      },
+    ]);
+  });
+
+  it('uses the split tag scope for a tag split item', () => {
+    const navigate = vi.fn();
+
+    showActivity({
+      navigate,
+      categories,
+      accounts,
+      balanceTypeOp: 'totalTotals',
+      filters: [],
+      showHiddenCategories: true,
+      showOffBudget: true,
+      type: 'totals',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      field: 'category',
+      id: 'cat-1',
+      scopeTagNames: ['ignored'],
+      split: {
+        field: 'tag',
+        id: 'tag-xmas',
+        bucketTagNames: ['xmas'],
+        scopeTagNames: ['xmas', 'easter'],
+      },
+    });
+
+    const [, options] = navigate.mock.calls[0];
+
+    expect(options.state.filterConditions).toContainEqual(
+      expect.objectContaining({
+        field: 'notes',
+        queryFilter: makeExactTagSetQueryFilter(['xmas'], ['xmas', 'easter']),
+      }),
+    );
+    expect(options.state.filterConditions).toContainEqual({
+      field: 'category',
+      op: 'is',
+      value: 'cat-1',
+      type: 'id',
+    });
+  });
+
+  it('filters on the split item alone when there is no series item', () => {
+    const navigate = vi.fn();
+
+    showActivity({
+      navigate,
+      categories,
+      accounts,
+      balanceTypeOp: 'totalTotals',
+      filters: [],
+      showHiddenCategories: true,
+      showOffBudget: true,
+      type: 'totals',
+      startDate: '2026-01-01',
+      endDate: '2026-12-31',
+      split: { field: 'account', id: 'acct-1' },
+    });
+
+    const [, options] = navigate.mock.calls[0];
+
+    expect(
+      options.state.filterConditions.map((f: { field: string }) => f.field),
+    ).toEqual(['account', 'date', 'date']);
+  });
 });

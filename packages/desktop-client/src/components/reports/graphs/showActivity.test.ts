@@ -6,7 +6,7 @@ import type {
 } from '@actual-app/core/types/models';
 import { describe, expect, it, vi } from 'vitest';
 
-import { showActivity } from './showActivity';
+import { makeDrilldownFilter, showActivity } from './showActivity';
 
 const categories: { grouped: CategoryGroupEntity[]; list: CategoryEntity[] } = {
   grouped: [],
@@ -398,5 +398,35 @@ describe('showActivity', () => {
     expect(
       options.state.filterConditions.map((f: { field: string }) => f.field),
     ).toEqual(['account', 'date', 'date']);
+  });
+});
+
+// fork: people-reports
+describe('makeDrilldownFilter people', () => {
+  it('filters a person by hasPeople', () => {
+    expect(makeDrilldownFilter({ field: 'person', id: 'p1' })).toEqual({
+      field: 'notes',
+      op: 'hasPeople',
+      value: ['p1'],
+      type: 'string',
+    });
+  });
+
+  it('filters a family by hasFamilies', () => {
+    expect(makeDrilldownFilter({ field: 'family', id: 'f1' })).toEqual({
+      field: 'notes',
+      op: 'hasFamilies',
+      value: ['f1'],
+      type: 'string',
+    });
+  });
+
+  it.each([
+    ['person', 'people:none'],
+    ['person', 'people:other'],
+    ['family', 'families:none'],
+    ['family', 'families:other'],
+  ])('returns no filter for the %s placeholder %s', (field, id) => {
+    expect(makeDrilldownFilter({ field, id })).toBeFalsy();
   });
 });

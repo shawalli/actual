@@ -11,6 +11,7 @@ import { q } from '#shared/query';
 import type {
   CustomReportData,
   CustomReportEntity,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
 } from '#types/models';
 
@@ -24,6 +25,21 @@ function isValidTagScope(scope: CustomReportTagScope | undefined) {
           scope.tagIds.every(id => typeof id === 'string'))))
   );
 }
+
+// fork: people-reports
+function isValidPeopleScope(scope: CustomReportPeopleScope | undefined) {
+  return (
+    scope === undefined ||
+    (scope !== null &&
+      ['all', 'selected'].includes(scope.mode) &&
+      (scope.mode !== 'selected' ||
+        (Array.isArray(scope.personIds) &&
+          scope.personIds.every(id => typeof id === 'string'))))
+  );
+}
+
+// fork: people-reports. Person/Family read notes, which budgets don't have.
+const PEOPLE_DIMENSIONS = ['Person', 'Family'];
 
 export const reportModel = {
   validate(
@@ -61,6 +77,22 @@ export const reportModel = {
       );
     }
 
+    // fork: people-reports
+    if (
+      report.balanceType === 'Budgeted' &&
+      [report.groupBy, report.seriesBy].some(
+        key => !!key && PEOPLE_DIMENSIONS.includes(key),
+      )
+    ) {
+      throw new ValidationError('Budgeted reports cannot be split by people.');
+    }
+    if (
+      !isValidPeopleScope(report.peopleScope) ||
+      !isValidPeopleScope(report.seriesPeopleScope)
+    ) {
+      throw new ValidationError('Invalid report people scope.');
+    }
+
     if (report.seriesBy !== undefined) {
       if (report.seriesBy === report.groupBy) {
         throw new ValidationError('Report series must differ from the split.');
@@ -83,6 +115,8 @@ export const reportModel = {
       seriesTagScope,
       tagMatchMode,
       showUnmatched,
+      peopleScope, // fork: people-reports
+      seriesPeopleScope, // fork: people-reports
       ...metadata
     } = row.metadata ?? {};
 
@@ -100,6 +134,8 @@ export const reportModel = {
       seriesTagScope,
       tagMatchMode,
       showUnmatched,
+      peopleScope, // fork: people-reports
+      seriesPeopleScope, // fork: people-reports
       sortBy: row.sort_by,
       interval: row.interval,
       balanceType: row.balance_type,
@@ -147,6 +183,8 @@ export const reportModel = {
         seriesTagScope: report.seriesTagScope,
         tagMatchMode: report.tagMatchMode,
         showUnmatched: report.showUnmatched,
+        peopleScope: report.peopleScope, // fork: people-reports
+        seriesPeopleScope: report.seriesPeopleScope, // fork: people-reports
       },
     };
   },

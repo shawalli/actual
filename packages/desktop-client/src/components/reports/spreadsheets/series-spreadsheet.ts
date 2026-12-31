@@ -2,6 +2,7 @@ import { send } from '@actual-app/core/platform/client/connection';
 import type {
   balanceTypeOpType,
   CustomReportMatchMode,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
   DataEntity,
   GroupedEntity,
@@ -38,6 +39,7 @@ export type createSeriesSpreadsheetProps = Omit<
   seriesBy: string;
   seriesTagScope?: CustomReportTagScope;
   tagMatchMode?: CustomReportMatchMode;
+  seriesPeopleScope?: CustomReportPeopleScope; // fork: people-reports
   /** Only used to fetch budgeted amounts, which are stored per month. */
   interval?: string;
 };
@@ -86,6 +88,9 @@ export function createSeriesSpreadsheet({
   seriesTagScope,
   tagMatchMode,
   showUnmatched = true,
+  people, // fork: people-reports
+  peopleScope, // fork: people-reports
+  seriesPeopleScope, // fork: people-reports
   graphType,
 }: createSeriesSpreadsheetProps) {
   const [categoryList, categoryGroup] = reportCategoryLists({
@@ -103,6 +108,7 @@ export function createSeriesSpreadsheet({
     accounts,
     tags,
     tagMatchMode,
+    people, // fork: people-reports
   };
   const visible = (dimension: ReportDimension | null) =>
     dimension && !showUnmatched ? withoutUnmatched(dimension) : dimension;
@@ -110,12 +116,14 @@ export function createSeriesSpreadsheet({
     getReportDimension(groupBy, {
       ...context,
       tagScope,
+      peopleScope, // fork: people-reports
     }),
   );
   const series = visible(
     getReportDimension(seriesBy, {
       ...context,
       tagScope: seriesTagScope,
+      peopleScope: seriesPeopleScope, // fork: people-reports
     }),
   );
 

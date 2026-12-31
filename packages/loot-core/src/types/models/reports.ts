@@ -1,3 +1,4 @@
+import type { CustomReportPeopleScope } from './people'; // fork: people-reports
 import type { RuleConditionEntity } from './rule';
 
 export type CustomReportTagScope =
@@ -19,6 +20,8 @@ type CustomReportStoredMetadata = CustomReportMetadata & {
   seriesTagScope?: CustomReportTagScope;
   tagMatchMode?: CustomReportMatchMode;
   showUnmatched?: boolean;
+  peopleScope?: CustomReportPeopleScope; // fork: people-reports
+  seriesPeopleScope?: CustomReportPeopleScope; // fork: people-reports
 };
 
 export type CustomReportEntity = {
@@ -47,6 +50,9 @@ export type CustomReportEntity = {
    * are shown. Undefined means true.
    */
   showUnmatched?: boolean;
+  // fork: people-reports. Person/Family scope of the Split and the Series.
+  peopleScope?: CustomReportPeopleScope;
+  seriesPeopleScope?: CustomReportPeopleScope;
   interval: string;
   balanceType: string;
   sortBy?: sortByOpType;

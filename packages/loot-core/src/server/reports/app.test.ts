@@ -9,7 +9,11 @@ import { app as dashboardApp } from '#server/dashboard/app';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import { runMutator } from '#server/mutators';
-import type { CustomReportEntity, CustomReportTagScope } from '#types/models';
+import type {
+  CustomReportEntity,
+  CustomReportPeopleScope, // fork: people-reports
+  CustomReportTagScope,
+} from '#types/models';
 
 import { app as reportApp, reportModel } from './app';
 
@@ -250,5 +254,48 @@ describe('custom report series mapping', () => {
     expect(() =>
       reportModel.validate({ ...report, ...invalid } as CustomReportEntity),
     ).toThrow();
+  });
+});
+
+// fork: people-reports
+describe('custom report people scopes', () => {
+  it('round-trips people scopes through metadata', () => {
+    const peopleScope = {
+      mode: 'selected',
+      personIds: ['alice', 'bob'],
+    } satisfies CustomReportPeopleScope;
+    const row = reportModel.fromJS({
+      ...report,
+      groupBy: 'Person',
+      seriesBy: 'Tag',
+      peopleScope,
+      seriesPeopleScope: { mode: 'all' },
+    });
+    const loaded = reportModel.toJS(JSON.parse(JSON.stringify(row)));
+    expect(loaded).toMatchObject({
+      peopleScope,
+      seriesPeopleScope: { mode: 'all' },
+    });
+    expect(loaded.metadata).toEqual({});
+  });
+
+  it('rejects an invalid people scope', () => {
+    expect(() =>
+      reportModel.validate({
+        ...report,
+        peopleScope: { mode: 'selected', personIds: [1] },
+      } as unknown as CustomReportEntity),
+    ).toThrow('Invalid report people scope.');
+  });
+
+  it('rejects people dimensions for budgeted amounts', () => {
+    expect(() =>
+      reportModel.validate({
+        ...report,
+        groupBy: 'Category',
+        seriesBy: 'Family',
+        balanceType: 'Budgeted',
+      }),
+    ).toThrow('Budgeted reports cannot be split by people.');
   });
 });

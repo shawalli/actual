@@ -53,6 +53,23 @@ export function makeDrilldownFilter({
         };
       }
       break;
+    // fork: people-reports
+    case 'person':
+    case 'family': {
+      // The placeholder buckets (no person, other people, ...) have no filter
+      if (
+        typeof id !== 'string' ||
+        /^(people|families):(none|other)$/.test(id)
+      ) {
+        return undefined;
+      }
+      return {
+        field: 'notes',
+        op: field === 'family' ? 'hasFamilies' : 'hasPeople',
+        value: [id],
+        type: 'string',
+      };
+    }
     case 'category':
       if (uncategorizedId === 'transfer') {
         return {

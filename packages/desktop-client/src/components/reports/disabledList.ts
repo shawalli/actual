@@ -115,6 +115,8 @@ const totalGraphOptions: graphOptions[] = [
       'Payee',
       'Account',
       'Tag',
+      'Person', // fork: people-reports
+      'Family', // fork: people-reports
     ],
     defaultSplit: 'Interval',
     disabledType: [],

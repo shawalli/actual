@@ -54,6 +54,7 @@ import { getSeriesGraphProps } from '#components/reports/seriesGraphProps';
 import { setSessionReport } from '#components/reports/setSessionReport';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
+import { normalizePeopleScope } from '#components/reports/spreadsheets/peopleDimensions'; // fork: people-reports
 import { createSeriesSpreadsheet } from '#components/reports/spreadsheets/series-spreadsheet';
 import { normalizeTagScope } from '#components/reports/tagScope';
 import { useReport } from '#components/reports/useReport';
@@ -66,6 +67,7 @@ import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
+import { usePeople } from '#hooks/usePeople'; // fork: people-reports
 import { useReport as useCustomReport } from '#hooks/useReport';
 import { useRuleConditionFilters } from '#hooks/useRuleConditionFilters';
 import { useSyncedPref } from '#hooks/useSyncedPref';
@@ -278,7 +280,15 @@ function CustomReportInner({
   const [tagScope, setTagScope] = useState(
     normalizeTagScope(loadReport.tagScope),
   );
+  // fork: people-reports
+  const [peopleScope, setPeopleScope] = useState(
+    normalizePeopleScope(loadReport.peopleScope),
+  );
   const [seriesBy, setSeriesBy] = useState(loadReport.seriesBy);
+  // fork: people-reports
+  const [seriesPeopleScope, setSeriesPeopleScope] = useState(
+    normalizePeopleScope(loadReport.seriesPeopleScope),
+  );
   const [seriesTagScope, setSeriesTagScope] = useState(
     normalizeTagScope(loadReport.seriesTagScope),
   );
@@ -509,6 +519,7 @@ function CustomReportInner({
   const sortByOp: sortByOpType = sortBy || 'desc';
   const { data: payees = [] } = usePayees();
   const { data: accounts = [] } = useAccounts();
+  const { data: people = [] } = usePeople(); // fork: people-reports
 
   const hasWarning = calculateHasWarning(conditions, {
     categories: categories.list,
@@ -518,6 +529,13 @@ function CustomReportInner({
     tagScope: groupBy === 'Tag' ? tagScope : undefined,
     seriesTagScope:
       mode === 'total' && seriesBy === 'Tag' ? seriesTagScope : undefined,
+    people, // fork: people-reports
+    peopleScope:
+      groupBy === 'Person' || groupBy === 'Family' ? peopleScope : undefined, // fork: people-reports
+    seriesPeopleScope:
+      mode === 'total' && (seriesBy === 'Person' || seriesBy === 'Family')
+        ? seriesPeopleScope
+        : undefined, // fork: people-reports
   });
 
   useEffect(() => {
@@ -603,6 +621,8 @@ function CustomReportInner({
       accounts,
       tags,
       tagScope,
+      people, // fork: people-reports
+      peopleScope, // fork: people-reports
       showUnmatched,
       graphType,
     };
@@ -612,6 +632,7 @@ function CustomReportInner({
         ...props,
         seriesBy,
         seriesTagScope,
+        seriesPeopleScope, // fork: people-reports
         tagMatchMode,
       });
     }
@@ -630,6 +651,7 @@ function CustomReportInner({
     hasSeries,
     seriesBy,
     seriesTagScope,
+    seriesPeopleScope, // fork: people-reports
     tagMatchMode,
     budgetType,
     balanceTypeOp,
@@ -638,6 +660,8 @@ function CustomReportInner({
     accounts,
     tags,
     tagScope,
+    people, // fork: people-reports
+    peopleScope, // fork: people-reports
     conditions,
     conditionsOp,
     showEmpty,
@@ -670,8 +694,10 @@ function CustomReportInner({
     mode,
     groupBy,
     tagScope,
+    peopleScope, // fork: people-reports
     seriesBy,
     seriesTagScope,
+    seriesPeopleScope, // fork: people-reports
     tagMatchMode,
     showUnmatched,
     metadata,
@@ -841,6 +867,8 @@ function CustomReportInner({
     setTagScope(normalizeTagScope(input.tagScope));
     setSeriesBy(input.seriesBy);
     setSeriesTagScope(normalizeTagScope(input.seriesTagScope));
+    setPeopleScope(normalizePeopleScope(input.peopleScope)); // fork: people-reports
+    setSeriesPeopleScope(normalizePeopleScope(input.seriesPeopleScope)); // fork: people-reports
     setTagMatchMode(input.tagMatchMode ?? 'combine');
     setShowUnmatched(input.showUnmatched ?? true);
     setMetadata(input.metadata);
@@ -991,6 +1019,8 @@ function CustomReportInner({
             setTagScope={setTagScope}
             setSeriesBy={setSeriesBy}
             setSeriesTagScope={setSeriesTagScope}
+            setPeopleScope={setPeopleScope} // fork: people-reports
+            setSeriesPeopleScope={setSeriesPeopleScope} // fork: people-reports
             setTagMatchMode={setTagMatchMode}
             setShowUnmatched={setShowUnmatched}
             setInterval={setInterval}

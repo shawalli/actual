@@ -2,8 +2,10 @@ import { extractTagsFromText } from '@actual-app/core/shared/tags';
 import type {
   AccountEntity,
   CustomReportMatchMode,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
   PayeeEntity,
+  PersonEntity, // fork: people-reports
   TagEntity,
 } from '@actual-app/core/types/models';
 
@@ -13,6 +15,7 @@ import type {
 } from '#components/reports/ReportOptions';
 import { resolveTagScope } from '#components/reports/tagScope';
 
+import { familyDimension, personDimension } from './peopleDimensions'; // fork: people-reports
 import { makeTagBucket, UNTAGGED_BUCKET_ID } from './tagGroups';
 
 /** One item a transaction row counts towards, and the share it gets. */
@@ -52,6 +55,8 @@ export type DimensionContext = {
   tags: TagEntity[];
   tagScope?: CustomReportTagScope;
   tagMatchMode?: CustomReportMatchMode;
+  people?: PersonEntity[]; // fork: people-reports
+  peopleScope?: CustomReportPeopleScope; // fork: people-reports
 };
 
 type DimensionFactory = (context: DimensionContext) => ReportDimension;
@@ -240,3 +245,5 @@ registerReportDimension('Group', groupDimension);
 registerReportDimension('Payee', payeeDimension);
 registerReportDimension('Account', accountDimension);
 registerReportDimension('Tag', tagDimension);
+registerReportDimension('Person', personDimension); // fork: people-reports
+registerReportDimension('Family', familyDimension); // fork: people-reports

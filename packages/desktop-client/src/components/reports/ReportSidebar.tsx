@@ -19,6 +19,7 @@ import type {
   CategoryGroupEntity,
   CustomReportEntity,
   CustomReportMatchMode,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
   sortByOpType,
   TagEntity,
@@ -30,10 +31,12 @@ import type { SyncedPrefs } from '@actual-app/core/types/prefs';
 import { Information } from '#components/alerts';
 import { useDateFormat } from '#hooks/useDateFormat';
 import { useLocale } from '#hooks/useLocale';
+import { usePeople } from '#hooks/usePeople'; // fork: people-reports
 
 import { CategorySelector } from './CategorySelector';
 import { defaultsList, disabledList } from './disabledList';
 import { getLiveRange } from './getLiveRange';
+import { PeopleScopeSelector } from './PeopleScopeSelector'; // fork: people-reports
 import { getIntervalFormat, ReportOptions } from './ReportOptions';
 import type { dateRangeProps } from './ReportOptions';
 import { validateEnd, validateStart } from './reportRanges';
@@ -54,6 +57,8 @@ type ReportSidebarProps = {
   setTagScope: (value: CustomReportTagScope) => void;
   setSeriesBy: (value: CustomReportEntity['seriesBy']) => void;
   setSeriesTagScope: (value: CustomReportTagScope) => void;
+  setPeopleScope: (value: CustomReportPeopleScope) => void; // fork: people-reports
+  setSeriesPeopleScope: (value: CustomReportPeopleScope) => void; // fork: people-reports
   setTagMatchMode: (value: CustomReportMatchMode) => void;
   setShowUnmatched: (value: boolean) => void;
   setInterval: (value: CustomReportEntity['interval']) => void;
@@ -103,6 +108,8 @@ export function ReportSidebar({
   setTagScope,
   setSeriesBy,
   setSeriesTagScope,
+  setPeopleScope, // fork: people-reports
+  setSeriesPeopleScope, // fork: people-reports
   setTagMatchMode,
   setShowUnmatched,
   setInterval,
@@ -129,6 +136,7 @@ export function ReportSidebar({
   isComplexCategoryCondition = false,
 }: ReportSidebarProps) {
   const { t } = useTranslation();
+  const { data: people = [] } = usePeople(); // fork: people-reports
   const locale = useLocale();
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
 
@@ -257,6 +265,20 @@ export function ReportSidebar({
     setSeriesTagScope(scope);
   };
 
+  // fork: people-reports
+  const onChangePeopleScope = (scope: CustomReportPeopleScope) => {
+    setSessionReport('peopleScope', scope);
+    onReportChange({ type: 'modify' });
+    setPeopleScope(scope);
+  };
+
+  // fork: people-reports
+  const onChangeSeriesPeopleScope = (scope: CustomReportPeopleScope) => {
+    setSessionReport('seriesPeopleScope', scope);
+    onReportChange({ type: 'modify' });
+    setSeriesPeopleScope(scope);
+  };
+
   const onChangeTagMatchMode = (mode: string) => {
     const matchMode = mode === 'split' ? 'split' : 'combine';
     setSessionReport('tagMatchMode', matchMode);
@@ -286,7 +308,9 @@ export function ReportSidebar({
       if (
         customReportItems.groupBy === 'Payee' ||
         customReportItems.groupBy === 'Account' ||
-        customReportItems.groupBy === 'Tag'
+        customReportItems.groupBy === 'Tag' ||
+        customReportItems.groupBy === 'Person' || // fork: people-reports
+        customReportItems.groupBy === 'Family' // fork: people-reports
       ) {
         setSessionReport('groupBy', 'Category');
         setGroupBy('Category');
@@ -455,6 +479,8 @@ export function ReportSidebar({
                       'Payee',
                       'Account',
                       'Tag',
+                      'Person', // fork: people-reports
+                      'Family', // fork: people-reports
                     ]),
                   ]
                 : disabledItems('split')
@@ -467,6 +493,20 @@ export function ReportSidebar({
                 tags={tags}
                 tagScope={customReportItems.tagScope}
                 onChange={onChangeTagScope}
+              />
+            </View>
+          )}
+          {/* fork: people-reports */}
+          {(customReportItems.groupBy === 'Person' ||
+            customReportItems.groupBy === 'Family') && (
+            <View style={{ marginLeft: 5, minWidth: 0 }}>
+              <PeopleScopeSelector
+                kind={
+                  customReportItems.groupBy === 'Family' ? 'family' : 'person'
+                }
+                people={people}
+                scope={customReportItems.peopleScope}
+                onChange={onChangePeopleScope}
               />
             </View>
           )}
@@ -509,6 +549,22 @@ export function ReportSidebar({
                       tags={tags}
                       tagScope={customReportItems.seriesTagScope}
                       onChange={onChangeSeriesTagScope}
+                    />
+                  </View>
+                )}
+                {/* fork: people-reports */}
+                {(customReportItems.seriesBy === 'Person' ||
+                  customReportItems.seriesBy === 'Family') && (
+                  <View style={{ marginLeft: 5, minWidth: 0 }}>
+                    <PeopleScopeSelector
+                      kind={
+                        customReportItems.seriesBy === 'Family'
+                          ? 'family'
+                          : 'person'
+                      }
+                      people={people}
+                      scope={customReportItems.seriesPeopleScope}
+                      onChange={onChangeSeriesPeopleScope}
                     />
                   </View>
                 )}

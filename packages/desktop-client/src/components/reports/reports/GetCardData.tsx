@@ -24,10 +24,12 @@ import { ReportOptions } from '#components/reports/ReportOptions';
 import { getSeriesGraphProps } from '#components/reports/seriesGraphProps';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
+import { normalizePeopleScope } from '#components/reports/spreadsheets/peopleDimensions'; // fork: people-reports
 import { createSeriesSpreadsheet } from '#components/reports/spreadsheets/series-spreadsheet';
 import { normalizeTagScope } from '#components/reports/tagScope';
 import { useReport } from '#components/reports/useReport';
 import { useDateFormat } from '#hooks/useDateFormat';
+import { usePeople } from '#hooks/usePeople'; // fork: people-reports
 import { useSyncedPref } from '#hooks/useSyncedPref';
 
 function ErrorFallback() {
@@ -101,6 +103,7 @@ export function GetCardData({
   const { isNarrowWidth } = useResponsive();
   const [budgetType = 'envelope'] = useSyncedPref('budgetType');
   const dateFormat = useDateFormat() || 'MM/dd/yyyy';
+  const { data: people = [] } = usePeople(); // fork: people-reports
 
   let startDate = report.startDate;
   let endDate = report.endDate;
@@ -182,6 +185,8 @@ export function GetCardData({
       accounts,
       tags,
       tagScope: report.tagScope,
+      people, // fork: people-reports
+      peopleScope: normalizePeopleScope(report.peopleScope), // fork: people-reports
       showUnmatched: report.showUnmatched ?? true,
       graphType: report.graphType,
       sortByOp: report.sortBy,
@@ -192,6 +197,7 @@ export function GetCardData({
         ...props,
         seriesBy: report.seriesBy,
         seriesTagScope: normalizeTagScope(report.seriesTagScope),
+        seriesPeopleScope: normalizePeopleScope(report.seriesPeopleScope), // fork: people-reports
         tagMatchMode: report.tagMatchMode ?? 'combine',
       });
     }
@@ -209,6 +215,7 @@ export function GetCardData({
     payees,
     accounts,
     tags,
+    people, // fork: people-reports
     startDate,
     endDate,
     firstDayOfWeekIdx,

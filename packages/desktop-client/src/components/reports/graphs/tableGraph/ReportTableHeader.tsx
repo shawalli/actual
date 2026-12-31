@@ -14,6 +14,7 @@ import { Cell, Row } from '#components/table';
 
 type ReportTableHeaderProps = {
   groupBy: string;
+  splitBy?: string;
   interval: string;
   data: IntervalEntity[];
   balanceTypeOp: balanceTypeOpType;
@@ -27,6 +28,7 @@ type ReportTableHeaderProps = {
 
 export function ReportTableHeader({
   groupBy,
+  splitBy,
   interval,
   data,
   balanceTypeOp,
@@ -73,7 +75,9 @@ export function ReportTableHeader({
           value={
             groupBy === 'Interval'
               ? ReportOptions.intervalMap.get(interval)
-              : groupBy
+              : splitBy
+                ? `${groupBy} / ${splitBy}`
+                : groupBy
           }
         />
         {mode === 'time'

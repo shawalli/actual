@@ -43,4 +43,19 @@ describe('calculateHasWarning tag scope', () => {
       }),
     ).toBe(true);
   });
+
+  it('warns when the series tag scope has a missing or hidden tag', () => {
+    expect(
+      calculateHasWarning([], {
+        ...entities,
+        seriesTagScope: { mode: 'selected', tagIds: ['visible-id'] },
+      }),
+    ).toBe(false);
+    expect(
+      calculateHasWarning([], {
+        ...entities,
+        seriesTagScope: { mode: 'selected', tagIds: ['hidden-id'] },
+      }),
+    ).toBe(true);
+  });
 });

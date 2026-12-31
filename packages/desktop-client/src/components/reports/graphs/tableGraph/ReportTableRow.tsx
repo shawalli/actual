@@ -181,6 +181,8 @@ export const ReportTableRow = memo(
                     }
                     onClick={() =>
                       canShowActivity &&
+                      // Drill-down by split and series isn't supported yet
+                      intervalItem.splitId === undefined &&
                       showActivity({
                         navigate,
                         categories,

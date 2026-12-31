@@ -99,7 +99,10 @@ export function createSeriesSpreadsheet({
     tags,
     tagMatchMode,
   };
-  const split = getReportDimension(groupBy, { ...context, tagScope });
+  const split = getReportDimension(groupBy, {
+    ...context,
+    tagScope,
+  });
   const series = getReportDimension(seriesBy, {
     ...context,
     tagScope: seriesTagScope,
@@ -107,7 +110,7 @@ export function createSeriesSpreadsheet({
 
   return async (
     spreadsheet: ReturnType<typeof useSpreadsheet>,
-    setData: (data: DataEntity) => void,
+    setData: (data: DataEntity & { filteredIntervalCount?: number }) => void,
   ) => {
     const emptyData: DataEntity = {
       data: [],

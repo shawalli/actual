@@ -35,6 +35,7 @@ import {
   disabledGraphList,
   disabledLegendLabel,
   disabledList,
+  disabledModeGraphs,
 } from '#components/reports/disabledList';
 import { getLiveRange } from '#components/reports/getLiveRange';
 import { LoadingIndicator } from '#components/reports/LoadingIndicator';
@@ -52,6 +53,7 @@ import type { SavedStatus } from '#components/reports/SaveReportMenu';
 import { setSessionReport } from '#components/reports/setSessionReport';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
+import { createSeriesSpreadsheet } from '#components/reports/spreadsheets/series-spreadsheet';
 import { normalizeTagScope } from '#components/reports/tagScope';
 import { useReport } from '#components/reports/useReport';
 import { calculateHasWarning, fromDateRepr } from '#components/reports/util';
@@ -274,6 +276,13 @@ function CustomReportInner({
   const [groupBy, setGroupBy] = useState(loadReport.groupBy);
   const [tagScope, setTagScope] = useState(
     normalizeTagScope(loadReport.tagScope),
+  );
+  const [seriesBy, setSeriesBy] = useState(loadReport.seriesBy);
+  const [seriesTagScope, setSeriesTagScope] = useState(
+    normalizeTagScope(loadReport.seriesTagScope),
+  );
+  const [tagMatchMode, setTagMatchMode] = useState(
+    loadReport.tagMatchMode ?? 'combine',
   );
   const [metadata, setMetadata] = useState(loadReport.metadata);
   const [interval, setInterval] = useState(loadReport.interval);
@@ -503,6 +512,8 @@ function CustomReportInner({
     accounts,
     tags,
     tagScope: groupBy === 'Tag' ? tagScope : undefined,
+    seriesTagScope:
+      mode === 'total' && seriesBy === 'Tag' ? seriesTagScope : undefined,
   });
 
   useEffect(() => {
@@ -561,8 +572,10 @@ function CustomReportInner({
     firstDayOfWeekIdx,
   ]);
 
+  const hasSeries = mode === 'total' && !!seriesBy;
+
   const getGraphData = useMemo(() => {
-    return createCustomSpreadsheet({
+    const props = {
       startDate,
       endDate,
       interval,
@@ -574,7 +587,6 @@ function CustomReportInner({
       showOffBudget,
       showHiddenCategories,
       showUncategorized,
-      trimIntervals,
       groupBy,
       balanceTypeOp,
       sortByOp,
@@ -583,6 +595,20 @@ function CustomReportInner({
       tags,
       tagScope,
       graphType,
+    };
+
+    if (hasSeries) {
+      return createSeriesSpreadsheet({
+        ...props,
+        seriesBy,
+        seriesTagScope,
+        tagMatchMode,
+      });
+    }
+
+    return createCustomSpreadsheet({
+      ...props,
+      trimIntervals,
       firstDayOfWeekIdx,
       dateFormat,
     });
@@ -591,6 +617,10 @@ function CustomReportInner({
     endDate,
     interval,
     groupBy,
+    hasSeries,
+    seriesBy,
+    seriesTagScope,
+    tagMatchMode,
     budgetType,
     balanceTypeOp,
     categories,
@@ -613,7 +643,10 @@ function CustomReportInner({
   const graphData = useReport('default', getGraphData);
   const groupedData = useReport('grouped', getGroupData);
 
-  const data = graphData ? { ...graphData, groupedData } : null;
+  // A series breaks each bar down, so the category groups don't apply
+  const data = graphData
+    ? { ...graphData, groupedData: hasSeries ? null : groupedData }
+    : null;
   const averageIntervalsCount = data?.filteredIntervalCount ?? intervals.length;
 
   const customReportItems: CustomReportEntity = {
@@ -626,6 +659,9 @@ function CustomReportInner({
     mode,
     groupBy,
     tagScope,
+    seriesBy,
+    seriesTagScope,
+    tagMatchMode,
     metadata,
     interval,
     balanceType,
@@ -654,6 +690,19 @@ function CustomReportInner({
       setViewLabelsPref(false);
     }
   }, [setViewLegendPref, setViewLabelsPref, mode, graphType]);
+
+  // A series only applies to total mode, must differ from the split, and
+  // isn't available for budgeted amounts. '' (not undefined) clears it, so the
+  // session report overrides the saved one.
+  useEffect(() => {
+    if (
+      seriesBy &&
+      (mode === 'time' || seriesBy === groupBy || balanceType === 'Budgeted')
+    ) {
+      setSessionReport('seriesBy', '');
+      setSeriesBy('');
+    }
+  }, [mode, groupBy, seriesBy, balanceType]);
 
   if (allIntervals.length === 0) {
     return null;
@@ -728,9 +777,7 @@ function CustomReportInner({
         return disabledLegendLabel(mode, graphType, 'disableLabel') || false;
       }
       default:
-        return (
-          (disabledList.modeGraphsMap.get(mode) || []).includes(type) || false
-        );
+        return disabledModeGraphs(mode, seriesBy).includes(type);
     }
   };
 
@@ -775,6 +822,9 @@ function CustomReportInner({
     setMode(input.mode);
     setGroupBy(input.groupBy);
     setTagScope(normalizeTagScope(input.tagScope));
+    setSeriesBy(input.seriesBy);
+    setSeriesTagScope(normalizeTagScope(input.seriesTagScope));
+    setTagMatchMode(input.tagMatchMode ?? 'combine');
     setMetadata(input.metadata);
     setInterval(input.interval);
     setBalanceType(input.balanceType);
@@ -921,6 +971,9 @@ function CustomReportInner({
             setGraphType={setGraphType}
             setGroupBy={setGroupBy}
             setTagScope={setTagScope}
+            setSeriesBy={setSeriesBy}
+            setSeriesTagScope={setSeriesTagScope}
+            setTagMatchMode={setTagMatchMode}
             setInterval={setInterval}
             setBalanceType={setBalanceType}
             setSortBy={setSortBy}
@@ -1067,10 +1120,11 @@ function CustomReportInner({
                   <ChooseGraph
                     data={data}
                     filters={conditions}
-                    mode={mode}
+                    mode={hasSeries ? 'time' : mode}
                     graphType={graphType}
                     balanceType={balanceType}
-                    groupBy={groupBy}
+                    groupBy={hasSeries ? seriesBy : groupBy}
+                    splitBy={hasSeries ? groupBy : undefined}
                     interval={interval}
                     setScrollWidth={setScrollWidth}
                     viewLabels={viewLabels}
@@ -1106,7 +1160,7 @@ function CustomReportInner({
                 {viewLegend && (
                   <ReportLegend
                     legend={data.legend}
-                    groupBy={groupBy}
+                    groupBy={hasSeries ? seriesBy : groupBy}
                     interval={interval}
                   />
                 )}

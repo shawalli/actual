@@ -18,6 +18,7 @@ import type {
   CategoryEntity,
   CategoryGroupEntity,
   CustomReportEntity,
+  CustomReportMatchMode,
   CustomReportTagScope,
   sortByOpType,
   TagEntity,
@@ -37,6 +38,7 @@ import { getIntervalFormat, ReportOptions } from './ReportOptions';
 import type { dateRangeProps } from './ReportOptions';
 import { validateEnd, validateStart } from './reportRanges';
 import { setSessionReport } from './setSessionReport';
+import { hasReportDimension } from './spreadsheets/dimensions';
 import { TagScopeSelector } from './TagScopeSelector';
 
 type ReportSidebarProps = {
@@ -50,6 +52,9 @@ type ReportSidebarProps = {
   setGraphType: (value: CustomReportEntity['graphType']) => void;
   setGroupBy: (value: CustomReportEntity['groupBy']) => void;
   setTagScope: (value: CustomReportTagScope) => void;
+  setSeriesBy: (value: CustomReportEntity['seriesBy']) => void;
+  setSeriesTagScope: (value: CustomReportTagScope) => void;
+  setTagMatchMode: (value: CustomReportMatchMode) => void;
   setInterval: (value: CustomReportEntity['interval']) => void;
   setBalanceType: (value: CustomReportEntity['balanceType']) => void;
   setSortBy: (value: CustomReportEntity['sortBy']) => void;
@@ -95,6 +100,9 @@ export function ReportSidebar({
   setGraphType,
   setGroupBy,
   setTagScope,
+  setSeriesBy,
+  setSeriesTagScope,
+  setTagMatchMode,
   setInterval,
   setBalanceType,
   setSortBy,
@@ -185,7 +193,41 @@ export function ReportSidebar({
     setSessionReport('groupBy', cond);
     onReportChange({ type: 'modify' });
     setGroupBy(cond);
+    if (cond === customReportItems.seriesBy) {
+      // The split and the series can't be the same, so the series is cleared
+      setSessionReport('seriesBy', '');
+      setSeriesBy('');
+    }
     defaultItems(cond);
+  };
+
+  const onChangeSeries = (cond: string) => {
+    setSessionReport('seriesBy', cond);
+    onReportChange({ type: 'modify' });
+    setSeriesBy(cond);
+    // A series needs a graph that can break each bar down
+    if (
+      cond &&
+      !['StackedBarGraph', 'BarGraph', 'TableGraph'].includes(
+        customReportItems.graphType,
+      )
+    ) {
+      setSessionReport('graphType', 'StackedBarGraph');
+      setGraphType('StackedBarGraph');
+    }
+  };
+
+  const onChangeSeriesTagScope = (scope: CustomReportTagScope) => {
+    setSessionReport('seriesTagScope', scope);
+    onReportChange({ type: 'modify' });
+    setSeriesTagScope(scope);
+  };
+
+  const onChangeTagMatchMode = (mode: string) => {
+    const matchMode = mode === 'split' ? 'split' : 'combine';
+    setSessionReport('tagMatchMode', matchMode);
+    onReportChange({ type: 'modify' });
+    setTagMatchMode(matchMode);
   };
 
   const onChangeTagScope = (scope: CustomReportTagScope) => {
@@ -389,6 +431,75 @@ export function ReportSidebar({
             </View>
           )}
         </View>
+
+        {customReportItems.mode === 'total' &&
+          customReportItems.balanceType !== 'Budgeted' && (
+            <>
+              <View
+                style={{
+                  flexDirection: 'row',
+                  padding: 5,
+                  alignItems: 'center',
+                }}
+              >
+                <Text style={{ width: 50, textAlign: 'right', marginRight: 5 }}>
+                  <Trans>Series:</Trans>
+                </Text>
+                <Select
+                  value={customReportItems.seriesBy || ''}
+                  onChange={e => onChangeSeries(e)}
+                  options={[
+                    ['', t('None')],
+                    ...ReportOptions.groupBy
+                      .filter(
+                        option =>
+                          hasReportDimension(option.key) &&
+                          option.key !== customReportItems.groupBy,
+                      )
+                      .map(
+                        option =>
+                          [option.key, option.description] as [string, string],
+                      ),
+                  ]}
+                  style={{ minWidth: 0 }}
+                />
+                {customReportItems.seriesBy === 'Tag' && (
+                  <View style={{ marginLeft: 5, minWidth: 0 }}>
+                    <TagScopeSelector
+                      tags={tags}
+                      tagScope={customReportItems.seriesTagScope}
+                      onChange={onChangeSeriesTagScope}
+                    />
+                  </View>
+                )}
+              </View>
+              {(customReportItems.groupBy === 'Tag' ||
+                customReportItems.seriesBy === 'Tag') && (
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    padding: 5,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text
+                    style={{ width: 50, textAlign: 'right', marginRight: 5 }}
+                  >
+                    <Trans>Multiple tags:</Trans>
+                  </Text>
+                  <Select
+                    value={customReportItems.tagMatchMode ?? 'combine'}
+                    onChange={e => onChangeTagMatchMode(e)}
+                    options={[
+                      ['combine', t('Combine')],
+                      ['split', t('Split evenly')],
+                    ]}
+                    style={{ minWidth: 0 }}
+                  />
+                </View>
+              )}
+            </>
+          )}
 
         <View
           style={{

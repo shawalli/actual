@@ -52,12 +52,14 @@ export function calculateHasWarning(
     payees,
     tags = [],
     tagScope,
+    seriesTagScope,
   }: {
     categories: CategoryEntity[];
     accounts: AccountEntity[];
     payees: PayeeEntity[];
     tags?: TagEntity[];
     tagScope?: CustomReportTagScope;
+    seriesTagScope?: CustomReportTagScope;
   },
 ) {
   const categoryIds = new Set(categories.map(({ id }) => id));
@@ -65,11 +67,13 @@ export function calculateHasWarning(
   const accountIds = new Set(accounts.map(({ id }) => id));
   const tagIds = new Set(tags.filter(tag => !tag.hidden).map(({ id }) => id));
 
-  if (
-    tagScope?.mode === 'selected' &&
-    tagScope.tagIds.some(id => !tagIds.has(id))
-  ) {
-    return true;
+  for (const scope of [tagScope, seriesTagScope]) {
+    if (
+      scope?.mode === 'selected' &&
+      scope.tagIds.some(id => !tagIds.has(id))
+    ) {
+      return true;
+    }
   }
 
   if (!conditions) {

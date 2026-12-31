@@ -307,6 +307,8 @@ export function StackedBarGraph({
                     onClick={e =>
                       ((compact && showTooltip) || !compact) &&
                       groupBy !== 'Interval' &&
+                      // Drill-down by split and series isn't supported yet
+                      !data.splitBy &&
                       showActivity({
                         navigate,
                         categories,

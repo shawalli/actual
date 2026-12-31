@@ -285,6 +285,9 @@ function CustomReportInner({
   const [tagMatchMode, setTagMatchMode] = useState(
     loadReport.tagMatchMode ?? 'combine',
   );
+  const [showUnmatched, setShowUnmatched] = useState(
+    loadReport.showUnmatched ?? true,
+  );
   const [metadata, setMetadata] = useState(loadReport.metadata);
   const [interval, setInterval] = useState(loadReport.interval);
   const [balanceType, setBalanceType] = useState(loadReport.balanceType);
@@ -600,6 +603,7 @@ function CustomReportInner({
       accounts,
       tags,
       tagScope,
+      showUnmatched,
       graphType,
     };
 
@@ -642,6 +646,7 @@ function CustomReportInner({
     showUncategorized,
     trimIntervals,
     sortByOp,
+    showUnmatched,
     graphType,
     firstDayOfWeekIdx,
     dateFormat,
@@ -668,6 +673,7 @@ function CustomReportInner({
     seriesBy,
     seriesTagScope,
     tagMatchMode,
+    showUnmatched,
     metadata,
     interval,
     balanceType,
@@ -707,8 +713,13 @@ function CustomReportInner({
     ) {
       setSessionReport('seriesBy', '');
       setSeriesBy('');
+      // Without a series, total mode uses plain bars
+      if (mode === 'total' && graphType === 'StackedBarGraph') {
+        setSessionReport('graphType', 'BarGraph');
+        setGraphType('BarGraph');
+      }
     }
-  }, [mode, groupBy, seriesBy, balanceType]);
+  }, [mode, groupBy, seriesBy, balanceType, graphType]);
 
   if (allIntervals.length === 0) {
     return null;
@@ -831,6 +842,7 @@ function CustomReportInner({
     setSeriesBy(input.seriesBy);
     setSeriesTagScope(normalizeTagScope(input.seriesTagScope));
     setTagMatchMode(input.tagMatchMode ?? 'combine');
+    setShowUnmatched(input.showUnmatched ?? true);
     setMetadata(input.metadata);
     setInterval(input.interval);
     setBalanceType(input.balanceType);
@@ -980,6 +992,7 @@ function CustomReportInner({
             setSeriesBy={setSeriesBy}
             setSeriesTagScope={setSeriesTagScope}
             setTagMatchMode={setTagMatchMode}
+            setShowUnmatched={setShowUnmatched}
             setInterval={setInterval}
             setBalanceType={setBalanceType}
             setSortBy={setSortBy}

@@ -13,7 +13,7 @@ import type {
 } from '#components/reports/ReportOptions';
 import { resolveTagScope } from '#components/reports/tagScope';
 
-import { makeTagBucket } from './tagGroups';
+import { makeTagBucket, UNTAGGED_BUCKET_ID } from './tagGroups';
 
 /** One item a transaction row counts towards, and the share it gets. */
 export type DimensionMatch = {
@@ -37,6 +37,11 @@ export type ReportDimension = {
   usesNotes: boolean;
   /** For Tag: the names of the tags in scope, used for drill-down. */
   scopeTagNames?: string[];
+  /**
+   * Ids of the items that stand for "no match" (such as Untagged). See
+   * `withoutUnmatched`.
+   */
+  unmatchedIds?: string[];
 };
 
 export type DimensionContext = {
@@ -82,6 +87,26 @@ export function hasReportDimension(key: string | undefined): boolean {
  */
 export function dimensionItemKey(item: UncategorizedEntity): string {
   return item.id || item.name;
+}
+
+/**
+ * The same dimension without its "no match" items. Rows that only matched
+ * those are left out of the report, and a row that matched other items too
+ * only counts towards those.
+ */
+export function withoutUnmatched(dimension: ReportDimension): ReportDimension {
+  const unmatchedIds = dimension.unmatchedIds;
+  if (!unmatchedIds?.length) {
+    return dimension;
+  }
+  const isMatched = (item: UncategorizedEntity) =>
+    !unmatchedIds.includes(item.id);
+  return {
+    ...dimension,
+    emptyItems: dimension.emptyItems.filter(isMatched),
+    resolve: row =>
+      dimension.resolve(row).filter(match => isMatched(match.item)),
+  };
 }
 
 function single(item: UncategorizedEntity | undefined): DimensionMatch[] {
@@ -190,6 +215,7 @@ function tagDimension({
     emptyItems: [...singleTagBuckets.values(), untagged],
     usesNotes: true,
     scopeTagNames: scopedTags.map(tag => tag.tag),
+    unmatchedIds: [UNTAGGED_BUCKET_ID],
     resolve: row => {
       const matched = extractTagsFromText(row.notes ?? '')
         .map(name => tagsByName.get(name))

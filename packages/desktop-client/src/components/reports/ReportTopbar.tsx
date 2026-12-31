@@ -61,6 +61,11 @@ export function ReportTopbar({
   defaultItems,
 }: ReportTopbarProps) {
   const { t } = useTranslation();
+  // A series is easier to read stacked, so the bar button picks that then
+  const barGraph =
+    customReportItems.mode === 'total' && !customReportItems.seriesBy
+      ? 'BarGraph'
+      : 'StackedBarGraph';
   const onChangeGraph = (cond: string) => {
     setSessionReport('graphType', cond);
     onReportChange({ type: 'modify' });
@@ -105,23 +110,17 @@ export function ReportTopbar({
       </GraphButton>
       <GraphButton
         title={
-          customReportItems.mode === 'total'
-            ? t('Bar Graph')
-            : t('Stacked Bar Graph')
+          barGraph === 'BarGraph' ? t('Bar Graph') : t('Stacked Bar Graph')
         }
         selected={
           customReportItems.graphType === 'BarGraph' ||
           customReportItems.graphType === 'StackedBarGraph'
         }
         onSelect={() => {
-          onChangeGraph(
-            customReportItems.mode === 'total' ? 'BarGraph' : 'StackedBarGraph',
-          );
+          onChangeGraph(barGraph);
         }}
         style={{ marginRight: 15 }}
-        disabled={isItemDisabled(
-          customReportItems.mode === 'total' ? 'BarGraph' : 'StackedBarGraph',
-        )}
+        disabled={isItemDisabled(barGraph)}
       >
         <SvgChartBar width={15} height={15} />
       </GraphButton>

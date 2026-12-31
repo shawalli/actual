@@ -9,7 +9,7 @@ import type {
   UncategorizedEntity,
 } from '#components/reports/ReportOptions';
 
-import { getReportDimension } from './dimensions';
+import { getReportDimension, withoutUnmatched } from './dimensions';
 import type { DimensionContext } from './dimensions';
 import { buildSeriesData } from './series-spreadsheet';
 
@@ -115,15 +115,21 @@ function build(
     showEmpty = false,
     balanceTypeOp = 'totalDebts',
     sortByOp = 'desc',
+    showUnmatched = true,
   }: {
     extra?: Partial<DimensionContext>;
     showEmpty?: boolean;
     balanceTypeOp?: Parameters<typeof buildSeriesData>[0]['balanceTypeOp'];
     sortByOp?: Parameters<typeof buildSeriesData>[0]['sortByOp'];
+    showUnmatched?: boolean;
   } = {},
 ) {
-  const split = getReportDimension(splitBy, { ...context, ...extra });
-  const series = getReportDimension(seriesBy, { ...context, ...extra });
+  const dimension = (key: string) => {
+    const found = getReportDimension(key, { ...context, ...extra });
+    return found && !showUnmatched ? withoutUnmatched(found) : found;
+  };
+  const split = dimension(splitBy);
+  const series = dimension(seriesBy);
   if (!split || !series) throw new Error('unknown dimension');
   return buildSeriesData({
     assets: rows.filter(r => r.amount > 0),
@@ -290,6 +296,35 @@ describe('buildSeriesData', () => {
     );
 
     expect(chart(result)).toEqual({ Gifts: { Untagged: 3000 } });
+  });
+
+  it('leaves Untagged out with showUnmatched: false (Series)', () => {
+    const result = build(
+      [
+        row(-1000, { category: 'gifts', notes: '#xmas' }),
+        row(-2000, { category: 'gifts', notes: 'no tags here' }),
+      ],
+      'Category',
+      'Tag',
+      { showUnmatched: false },
+    );
+
+    expect(chart(result)).toEqual({ Gifts: { '#xmas': 1000 } });
+  });
+
+  it('leaves Untagged out with showUnmatched: false (Split)', () => {
+    const result = build(
+      [
+        row(-1000, { category: 'gifts', notes: '#xmas' }),
+        row(-2000, { category: 'groceries', notes: 'no tags here' }),
+      ],
+      'Tag',
+      'Category',
+      { showUnmatched: false, showEmpty: true },
+    );
+
+    expect(Object.keys(chart(result))).not.toContain('Untagged');
+    expect(chart(result)['#xmas']).toMatchObject({ Gifts: 1000, Groceries: 0 });
   });
 
   it('shows every item with "Show empty rows"', () => {

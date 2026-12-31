@@ -16,7 +16,11 @@ import type { useSpreadsheet } from '#hooks/useSpreadsheet';
 
 import { calculateLegend } from './calculateLegend';
 import type { createCustomSpreadsheetProps } from './custom-spreadsheet';
-import { dimensionItemKey, getReportDimension } from './dimensions';
+import {
+  dimensionItemKey,
+  getReportDimension,
+  withoutUnmatched,
+} from './dimensions';
 import type { DimensionContext, ReportDimension } from './dimensions';
 import { fetchSpreadsheetQueryData } from './fetchSpreadsheetQueryData';
 import { filterEmptyRows } from './filterEmptyRows';
@@ -81,6 +85,7 @@ export function createSeriesSpreadsheet({
   tagScope,
   seriesTagScope,
   tagMatchMode,
+  showUnmatched = true,
   graphType,
 }: createSeriesSpreadsheetProps) {
   const [categoryList, categoryGroup] = reportCategoryLists({
@@ -99,14 +104,20 @@ export function createSeriesSpreadsheet({
     tags,
     tagMatchMode,
   };
-  const split = getReportDimension(groupBy, {
-    ...context,
-    tagScope,
-  });
-  const series = getReportDimension(seriesBy, {
-    ...context,
-    tagScope: seriesTagScope,
-  });
+  const visible = (dimension: ReportDimension | null) =>
+    dimension && !showUnmatched ? withoutUnmatched(dimension) : dimension;
+  const split = visible(
+    getReportDimension(groupBy, {
+      ...context,
+      tagScope,
+    }),
+  );
+  const series = visible(
+    getReportDimension(seriesBy, {
+      ...context,
+      tagScope: seriesTagScope,
+    }),
+  );
 
   return async (
     spreadsheet: ReturnType<typeof useSpreadsheet>,

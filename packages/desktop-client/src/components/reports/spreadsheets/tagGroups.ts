@@ -55,11 +55,14 @@ export function groupQueryDataByTags({
   debts,
   tags,
   showEmpty,
+  showUntagged = true,
 }: {
   assets: QueryDataEntity[];
   debts: QueryDataEntity[];
   tags: TagEntity[];
   showEmpty: boolean;
+  /** When false, rows without a tag in `tags` are left out of the result. */
+  showUntagged?: boolean;
 }): {
   assets: QueryDataEntity[];
   debts: QueryDataEntity[];
@@ -73,13 +76,28 @@ export function groupQueryDataByTags({
       const bucket = makeTagBucket([tag]);
       buckets.set(bucket.id, bucket);
     }
-    const untaggedBucket = makeTagBucket([]);
-    buckets.set(untaggedBucket.id, untaggedBucket);
+    if (showUntagged) {
+      const untaggedBucket = makeTagBucket([]);
+      buckets.set(untaggedBucket.id, untaggedBucket);
+    }
+  }
+
+  const assign = (rows: QueryDataEntity[]) => {
+    const assigned = rows.map(row => assignTagBucket(row, tagsByName, buckets));
+    return showUntagged
+      ? assigned
+      : assigned.filter(row => row.tagBucketId !== UNTAGGED_BUCKET_ID);
+  };
+
+  const groupedAssets = assign(assets);
+  const groupedDebts = assign(debts);
+  if (!showUntagged) {
+    buckets.delete(UNTAGGED_BUCKET_ID);
   }
 
   return {
-    assets: assets.map(row => assignTagBucket(row, tagsByName, buckets)),
-    debts: debts.map(row => assignTagBucket(row, tagsByName, buckets)),
+    assets: groupedAssets,
+    debts: groupedDebts,
     groups: [...buckets.values()],
   };
 }

@@ -198,6 +198,7 @@ describe('custom report series mapping', () => {
         seriesBy: 'Tag',
         seriesTagScope,
         tagMatchMode: 'split',
+        showUnmatched: false,
         metadata: { presentation: 'compact' },
       }),
     );
@@ -207,6 +208,7 @@ describe('custom report series mapping', () => {
       seriesBy: 'Tag',
       seriesTagScope,
       tagMatchMode: 'split',
+      showUnmatched: false,
       metadata: { presentation: 'compact' },
     });
   });
@@ -221,6 +223,7 @@ describe('custom report series mapping', () => {
     expect(loaded.seriesBy).toBeUndefined();
     expect(loaded.seriesTagScope).toBeUndefined();
     expect(loaded.tagMatchMode).toBeUndefined();
+    expect(loaded.showUnmatched).toBeUndefined();
     expect(loaded.metadata).toEqual({});
   });
 

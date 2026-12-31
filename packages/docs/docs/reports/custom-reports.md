@@ -35,7 +35,7 @@ In **Total** mode, the **Series** menu breaks each Split item down by a second d
 item divides up: for example, **Split** by Payee with **Series** by Category shows what you buy at each store, and
 **Split** by Tag with **Series** by Category shows where the money for each tagged trip went.
 
-- **Stacked Bar Graph** stacks the Series items within each bar. **Bar Graph** shows them side by side.
+- **Stacked Bar Graph** stacks the Series items within each bar, and is what the bar button picks when a Series is set. To see them next to each other instead, turn on `Show bars side by side` under Options.
 - **Data Table** shows one row per Series item and one column per Split item, with totals.
 - Clicking a bar segment or a table cell shows the transactions that match both items.
 
@@ -58,6 +58,8 @@ Under Options, reports behavior can be changed
   - Transfers: include all transfers across on budget account. Transfers from on budget to off budget are not counted.
   - Off budget: include all transactions in off budget accounts. Transfers from on budget to off budget are not counted.
 - `Show uncategorized` will show transactions which have not been assigned a category.
+- `Show untagged` appears when Split or Series is Tag. Turn it off to leave out transactions without a tag, so that only tagged transactions count.
+- `Show bars side by side` appears for bar graphs with a Series. It groups the Series items next to each other instead of stacking them.
 
 Single Categories or entire Groups can be excluded from the Report by using the list on the bottom left side.
 Grayed out options in dropdown menus are not yet available for the chosen report.

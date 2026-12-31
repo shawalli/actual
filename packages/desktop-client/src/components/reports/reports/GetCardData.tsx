@@ -182,6 +182,7 @@ export function GetCardData({
       accounts,
       tags,
       tagScope: report.tagScope,
+      showUnmatched: report.showUnmatched ?? true,
       graphType: report.graphType,
       sortByOp: report.sortBy,
     };

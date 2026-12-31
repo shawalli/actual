@@ -55,6 +55,7 @@ type ReportSidebarProps = {
   setSeriesBy: (value: CustomReportEntity['seriesBy']) => void;
   setSeriesTagScope: (value: CustomReportTagScope) => void;
   setTagMatchMode: (value: CustomReportMatchMode) => void;
+  setShowUnmatched: (value: boolean) => void;
   setInterval: (value: CustomReportEntity['interval']) => void;
   setBalanceType: (value: CustomReportEntity['balanceType']) => void;
   setSortBy: (value: CustomReportEntity['sortBy']) => void;
@@ -103,6 +104,7 @@ export function ReportSidebar({
   setSeriesBy,
   setSeriesTagScope,
   setTagMatchMode,
+  setShowUnmatched,
   setInterval,
   setBalanceType,
   setSortBy,
@@ -168,6 +170,18 @@ export function ReportSidebar({
       return [text, tooltip];
     }, [customReportItems.dateRange, t]);
 
+  const hasSeries =
+    customReportItems.mode === 'total' && !!customReportItems.seriesBy;
+  const isBarGraph =
+    customReportItems.graphType === 'StackedBarGraph' ||
+    customReportItems.graphType === 'BarGraph';
+  // Note-based dimensions have rows that match no item, such as "Untagged"
+  const noteDimensions = [
+    customReportItems.groupBy,
+    hasSeries ? customReportItems.seriesBy : undefined,
+  ].filter((key): key is string => key === 'Tag');
+  const unmatchedLabel = noteDimensions.length > 0 ? t('Show untagged') : null;
+
   const onChangeMode = (cond: string) => {
     setSessionReport('mode', cond);
     onReportChange({ type: 'modify' });
@@ -197,14 +211,34 @@ export function ReportSidebar({
       // The split and the series can't be the same, so the series is cleared
       setSessionReport('seriesBy', '');
       setSeriesBy('');
+      stopStacking();
     }
     defaultItems(cond);
   };
 
+  // Without a series, total mode uses plain bars
+  const stopStacking = () => {
+    if (
+      customReportItems.mode === 'total' &&
+      customReportItems.graphType === 'StackedBarGraph'
+    ) {
+      setSessionReport('graphType', 'BarGraph');
+      setGraphType('BarGraph');
+    }
+  };
+
   const onChangeSeries = (cond: string) => {
+    if (!cond) {
+      stopStacking();
+    }
     setSessionReport('seriesBy', cond);
     onReportChange({ type: 'modify' });
     setSeriesBy(cond);
+    // Stacked bars stay readable with many series items, grouped ones don't
+    if (cond && customReportItems.graphType === 'BarGraph') {
+      setSessionReport('graphType', 'StackedBarGraph');
+      setGraphType('StackedBarGraph');
+    }
     // A series needs a graph that can break each bar down
     if (
       cond &&
@@ -228,6 +262,12 @@ export function ReportSidebar({
     setSessionReport('tagMatchMode', matchMode);
     onReportChange({ type: 'modify' });
     setTagMatchMode(matchMode);
+  };
+
+  const onChangeShowUnmatched = () => {
+    const showUnmatched = !(customReportItems.showUnmatched ?? true);
+    setSessionReport('showUnmatched', showUnmatched);
+    setShowUnmatched(showUnmatched);
   };
 
   const onChangeTagScope = (scope: CustomReportTagScope) => {
@@ -636,6 +676,15 @@ export function ReportSidebar({
                     !customReportItems.trimIntervals,
                   );
                   setTrimIntervals(!customReportItems.trimIntervals);
+                } else if (type === 'show-unmatched') {
+                  onChangeShowUnmatched();
+                } else if (type === 'side-by-side') {
+                  const graph =
+                    customReportItems.graphType === 'BarGraph'
+                      ? 'StackedBarGraph'
+                      : 'BarGraph';
+                  setSessionReport('graphType', graph);
+                  setGraphType(graph);
                 } else if (type === 'show-trend-lines') {
                   setSessionReport(
                     'showTrendLines',
@@ -695,6 +744,30 @@ export function ReportSidebar({
                   toggle: customReportItems.showTrendLines,
                   disabled: customReportItems.graphType !== 'LineGraph',
                 },
+                ...(unmatchedLabel
+                  ? [
+                      {
+                        name: 'show-unmatched',
+                        text: unmatchedLabel,
+                        tooltip: t(
+                          'Show rows that match none of the items shown',
+                        ),
+                        toggle: customReportItems.showUnmatched ?? true,
+                      },
+                    ]
+                  : []),
+                ...(hasSeries && isBarGraph
+                  ? [
+                      {
+                        name: 'side-by-side',
+                        text: t('Show bars side by side'),
+                        tooltip: t(
+                          'Group the series items next to each other instead of stacking them',
+                        ),
+                        toggle: customReportItems.graphType === 'BarGraph',
+                      },
+                    ]
+                  : []),
               ]}
             />
           </Popover>

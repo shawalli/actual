@@ -77,8 +77,14 @@ export const reportModel = {
   },
 
   toJS(row: CustomReportData): CustomReportEntity {
-    const { tagScope, seriesBy, seriesTagScope, tagMatchMode, ...metadata } =
-      row.metadata ?? {};
+    const {
+      tagScope,
+      seriesBy,
+      seriesTagScope,
+      tagMatchMode,
+      showUnmatched,
+      ...metadata
+    } = row.metadata ?? {};
 
     return {
       id: row.id,
@@ -93,6 +99,7 @@ export const reportModel = {
       seriesBy,
       seriesTagScope,
       tagMatchMode,
+      showUnmatched,
       sortBy: row.sort_by,
       interval: row.interval,
       balanceType: row.balance_type,
@@ -139,6 +146,7 @@ export const reportModel = {
         seriesBy: report.seriesBy,
         seriesTagScope: report.seriesTagScope,
         tagMatchMode: report.tagMatchMode,
+        showUnmatched: report.showUnmatched,
       },
     };
   },

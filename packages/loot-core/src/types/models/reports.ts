@@ -18,6 +18,7 @@ type CustomReportStoredMetadata = CustomReportMetadata & {
   seriesBy?: string;
   seriesTagScope?: CustomReportTagScope;
   tagMatchMode?: CustomReportMatchMode;
+  showUnmatched?: boolean;
 };
 
 export type CustomReportEntity = {
@@ -41,6 +42,11 @@ export type CustomReportEntity = {
   seriesTagScope?: CustomReportTagScope;
   /** How notes with several tags are counted. Defaults to 'combine'. */
   tagMatchMode?: CustomReportMatchMode;
+  /**
+   * Whether rows that match no item of a note-based dimension ("Untagged")
+   * are shown. Undefined means true.
+   */
+  showUnmatched?: boolean;
   interval: string;
   balanceType: string;
   sortBy?: sortByOpType;

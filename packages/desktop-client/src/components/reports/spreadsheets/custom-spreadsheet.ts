@@ -64,6 +64,8 @@ export type createCustomSpreadsheetProps = {
   accounts?: AccountEntity[];
   tags?: TagEntity[];
   tagScope?: CustomReportTagScope;
+  /** Whether rows without a match ("Untagged") are shown. Defaults to true. */
+  showUnmatched?: boolean;
   graphType?: string;
   firstDayOfWeekIdx?: SyncedPrefs['firstDayOfWeekIdx'];
   dateFormat?: SyncedPrefs['dateFormat'];
@@ -93,6 +95,7 @@ export function createCustomSpreadsheet({
   accounts = [],
   tags = [],
   tagScope,
+  showUnmatched = true,
   graphType,
   firstDayOfWeekIdx,
   dateFormat,
@@ -205,6 +208,7 @@ export function createCustomSpreadsheet({
         ),
         tags: resolvedScope,
         showEmpty,
+        showUntagged: showUnmatched,
       });
       assets = groupedQueryData.assets;
       debts = groupedQueryData.debts;

@@ -25,8 +25,9 @@ export function ReportTableList({
   renderRow,
   style,
 }: ReportTableListProps) {
+  // A Series report lists its Series items as flat rows, even for categories
   const metadata: GroupedEntity[] | undefined =
-    groupBy === 'Category'
+    groupBy === 'Category' && !data.splitBy
       ? data.groupedData || []
       : groupBy === 'Interval'
         ? data.intervalData.map(interval => {

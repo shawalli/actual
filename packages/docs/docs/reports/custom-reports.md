@@ -44,6 +44,12 @@ in a bucket for that combination of tags (`#a + #b`). **Split evenly** divides i
 
 Series is not available in Time mode or for Budgeted amounts, and it can't be shown as an Area, Line or Donut graph.
 
+<!-- fork: people-reports -->
+
+Split and Series can also be **Person** or **Family**, using the `@people` in transaction notes. When a note mentions
+several people, they share the amount evenly. A family counts as each of its members. People outside the chosen scope
+are summed under **Other people**, and notes without people under **No person**.
+
 ### Date Filters
 
 Transactions can be filtered for a certain period of time using **Range**. **Live Date** filters show transaction data dynamically, for instance during the current month (This month). For a fixed time frame, **Static Date** filters will show transactions between two dates.

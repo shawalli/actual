@@ -24,6 +24,8 @@ This project is a soft fork of actualbudget/actual ("the root project"). It cont
 
 - **Gift-Card Split Transactions** - Special split-transaction type that simplifies the process of using gift cards. When selected, creates a split transaction where the first split contains the gift card, categorized as Income. Every time a split transaction is added with a payment/deposit, the gift-card split transaction updates its payment/deposit to offset the new difference. This process works both for spending from a gift card and returning money to a gift card (e.g. returning an item bought with a gift card.) The gift-card logic enables gift cards to be treated like just-in-time income, so that users do not need to manage long-lived accounts for gift cards. Supported on mobile as well.
 
+- **People Tags** - Tag transactions with people using '@'. Useful for things like splitting a bill, tracking gift purchases, etc. When combined with tags, provides another lens through which to view and organize transactions. People can be grouped into families, and family tags can also be used in transactions. People and families are managed with a separate People page.
+
 ### Versioning
 
 This project attempts to be everything in the root project and then additional features. In terms of versioning, I adhere to the versions published in the root project. That is to say, if the root project releases 2.12.0, this project will merge all commits from its `master` branch into `fork/master` and tag this project with 2.12.0.0. If any changes are made in this project, the fourth number increments, e.g. 2.12.0.1. This follows for patch, minor, and major versions.

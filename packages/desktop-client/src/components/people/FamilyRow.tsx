@@ -6,9 +6,10 @@ import { theme } from '@actual-app/components/theme';
 import { generateFamilyHandle } from '@actual-app/core/shared/people';
 import type { PersonEntity } from '@actual-app/core/types/models';
 
-import { Cell, InputCell, Row } from '#components/table';
+import { Cell, InputCell, Row, SelectCell } from '#components/table';
 import { useProperFocus } from '#hooks/useProperFocus';
 import { useRenamePersonWithPreview } from '#hooks/useRenamePersonWithPreview';
+import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 import { useUpdatePersonMutation } from '#people';
 
 import { ActivityButtonCell } from './ActivityButtonCell';
@@ -34,6 +35,9 @@ export const FamilyRow = memo(
     onEdit,
   }: FamilyRowProps) => {
     const { t } = useTranslation();
+    const dispatchSelected = useSelectedDispatch();
+    const selectedIds = useSelectedItems();
+    const selected = selectedIds.has(family.id);
     const triggerRef = useRef(null);
     const colorButtonRef = useRef(null);
     useProperFocus(colorButtonRef, focusedField === 'color');
@@ -60,14 +64,30 @@ export const FamilyRow = memo(
         ref={triggerRef}
         data-test-id={family.id}
         style={{
-          backgroundColor: hovered
-            ? theme.tableRowBackgroundHover
-            : theme.tableBackground,
+          borderColor: selected ? theme.tableBorderSelected : 'none',
+          backgroundColor: selected
+            ? theme.tableRowBackgroundHighlight
+            : hovered
+              ? theme.tableRowBackgroundHover
+              : theme.tableBackground,
         }}
         collapsed
         onMouseEnter={() => onHover(family.id)}
         onMouseLeave={() => onHover()}
       >
+        <SelectCell
+          exposed={hovered || selected || focusedField === 'select'}
+          focused={focusedField === 'select'}
+          onSelect={e => {
+            dispatchSelected({
+              type: 'select',
+              id: family.id,
+              isRangeSelect: e.shiftKey,
+            });
+          }}
+          selected={selected}
+        />
+
         <InputCell
           width={160}
           name="last"

@@ -2,13 +2,24 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Cell, TableHeader } from '#components/table';
+import { Cell, SelectCell, TableHeader } from '#components/table';
+import { useSelectedDispatch, useSelectedItems } from '#hooks/useSelected';
 
 export function PeopleHeader({ kind }: { kind: 'person' | 'family' }) {
   const { t } = useTranslation();
+  const selectedItems = useSelectedItems();
+  const dispatchSelected = useSelectedDispatch();
 
   return (
     <TableHeader>
+      <SelectCell
+        exposed
+        focused={false}
+        selected={selectedItems.size > 0}
+        onSelect={e =>
+          dispatchSelected({ type: 'select-all', isRangeSelect: e.shiftKey })
+        }
+      />
       {kind === 'person' ? (
         <>
           <Cell value={t('First')} width={140} />

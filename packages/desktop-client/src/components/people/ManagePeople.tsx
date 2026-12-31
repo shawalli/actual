@@ -23,17 +23,33 @@ import { PageMenuButton } from '#components/common/PageMenuButton';
 import { Search } from '#components/common/Search';
 import { useTableNavigator } from '#components/table';
 import { usePeople } from '#hooks/usePeople';
+import { SelectedProvider, useSelected } from '#hooks/useSelected';
 import { useDiscoverPeopleMutation } from '#people';
 
 import { LegacyReview } from './LegacyReview';
 import { PeopleHeader } from './PeopleHeader';
 import { PeopleList } from './PeopleList';
 import { PersonCreationRow } from './PersonCreationRow';
+import { SelectedPeopleButton } from './SelectedPeopleButton';
 
 type Tab = 'people' | 'families' | 'review';
 
-const PERSON_FIELDS = ['first', 'last', 'tag', 'color', 'description'];
-const FAMILY_FIELDS = ['last', 'tag', 'members', 'color', 'description'];
+const PERSON_FIELDS = [
+  'select',
+  'first',
+  'last',
+  'tag',
+  'color',
+  'description',
+];
+const FAMILY_FIELDS = [
+  'select',
+  'last',
+  'tag',
+  'members',
+  'color',
+  'description',
+];
 
 export function ManagePeople() {
   const { t } = useTranslation();
@@ -73,6 +89,7 @@ export function ManagePeople() {
     });
   }, [all, kind, filter, showHidden]);
 
+  const selectedInst = useSelected('manage-people', rows, []);
   const tableNavigator = useTableNavigator(
     rows,
     kind === 'family' ? FAMILY_FIELDS : PERSON_FIELDS,
@@ -82,6 +99,8 @@ export function ManagePeople() {
     <Button
       variant={activeTab === name ? 'primary' : 'normal'}
       onPress={() => {
+        // A selection only makes sense on the tab it was made on
+        selectedInst.dispatch({ type: 'select-none' });
         setTab(name);
         setCreate(false);
       }}
@@ -91,104 +110,114 @@ export function ManagePeople() {
   );
 
   return (
-    <ManagePage
-      actions={
-        <SpaceBetween gap={spacing.sm}>
-          {activeTab !== 'review' && (
-            <Button variant="primary" onPress={() => setCreate(true)}>
-              <SvgAdd
-                width={10}
-                height={10}
-                style={{ marginRight: spacing.xs }}
-              />
-              {activeTab === 'families' ? (
-                <Trans>Add new family</Trans>
-              ) : (
-                <Trans>Add new person</Trans>
-              )}
-            </Button>
-          )}
-          {tabButton('people', t('People'))}
-          {tabButton('families', t('Families'))}
-          {legacyCount > 0 &&
-            tabButton(
-              'review',
-              t('Review ({{count}})', { count: legacyCount }),
+    <SelectedProvider instance={selectedInst}>
+      <ManagePage
+        actions={
+          <SpaceBetween gap={spacing.sm}>
+            {activeTab !== 'review' && (
+              <Button variant="primary" onPress={() => setCreate(true)}>
+                <SvgAdd
+                  width={10}
+                  height={10}
+                  style={{ marginRight: spacing.xs }}
+                />
+                {activeTab === 'families' ? (
+                  <Trans>Add new family</Trans>
+                ) : (
+                  <Trans>Add new person</Trans>
+                )}
+              </Button>
             )}
-        </SpaceBetween>
-      }
-      search={
-        activeTab === 'review' ? undefined : (
-          <Search
-            placeholder={
-              activeTab === 'families'
-                ? t('Filter families…')
-                : t('Filter people…')
-            }
-            width="100%"
-            value={filter}
-            onChange={setFilter}
-          />
-        )
-      }
-      menu={
-        <PageMenuButton<'toggle-hidden' | 'discover'>
-          items={[
-            showHidden
-              ? {
-                  name: 'toggle-hidden',
-                  text: t("Don't show hidden people"),
-                  icon: SvgViewHide,
-                }
-              : {
-                  name: 'toggle-hidden',
-                  text: t('Show hidden people'),
-                  icon: SvgViewShow,
-                },
-            {
-              name: 'discover',
-              text: t('Discover new people'),
-              icon: SvgSearchAlternate,
-            },
-          ]}
-          onMenuSelect={name => {
-            if (name === 'toggle-hidden') setShowHidden(!showHidden);
-            else discoverPeople();
-          }}
-        />
-      }
-    >
-      {activeTab === 'review' ? (
-        <LegacyReview />
-      ) : (
-        <View style={styles.tableContainer}>
-          <PeopleHeader kind={kind} />
-          {create && (
-            <PersonCreationRow
-              kind={kind}
-              people={all}
-              onClose={() => setCreate(false)}
-            />
-          )}
-          {rows.length ? (
-            <PeopleList
-              navigator={tableNavigator}
-              people={rows}
-              kind={kind}
-              hoveredId={hoveredId}
-              onHover={id => setHoveredId(id ?? undefined)}
-            />
-          ) : (
-            <EmptyMessage>
-              {activeTab === 'families' ? (
-                <Trans>No families</Trans>
-              ) : (
-                <Trans>No people</Trans>
+            {tabButton('people', t('People'))}
+            {tabButton('families', t('Families'))}
+            {legacyCount > 0 &&
+              tabButton(
+                'review',
+                t('Review ({{count}})', { count: legacyCount }),
               )}
-            </EmptyMessage>
-          )}
-        </View>
-      )}
-    </ManagePage>
+          </SpaceBetween>
+        }
+        search={
+          activeTab === 'review' ? undefined : (
+            <Search
+              placeholder={
+                activeTab === 'families'
+                  ? t('Filter families…')
+                  : t('Filter people…')
+              }
+              width="100%"
+              value={filter}
+              onChange={setFilter}
+            />
+          )
+        }
+        selection={
+          activeTab === 'review' ? undefined : (
+            <SelectedPeopleButton
+              kind={kind}
+              onRename={id => tableNavigator.onEdit(id, 'tag')}
+            />
+          )
+        }
+        menu={
+          <PageMenuButton<'toggle-hidden' | 'discover'>
+            items={[
+              showHidden
+                ? {
+                    name: 'toggle-hidden',
+                    text: t("Don't show hidden people"),
+                    icon: SvgViewHide,
+                  }
+                : {
+                    name: 'toggle-hidden',
+                    text: t('Show hidden people'),
+                    icon: SvgViewShow,
+                  },
+              {
+                name: 'discover',
+                text: t('Discover new people'),
+                icon: SvgSearchAlternate,
+              },
+            ]}
+            onMenuSelect={name => {
+              if (name === 'toggle-hidden') setShowHidden(!showHidden);
+              else discoverPeople();
+            }}
+          />
+        }
+      >
+        {activeTab === 'review' ? (
+          <LegacyReview />
+        ) : (
+          <View style={styles.tableContainer}>
+            <PeopleHeader kind={kind} />
+            {create && (
+              <PersonCreationRow
+                kind={kind}
+                people={all}
+                onClose={() => setCreate(false)}
+              />
+            )}
+            {rows.length ? (
+              <PeopleList
+                navigator={tableNavigator}
+                people={rows}
+                kind={kind}
+                hoveredId={hoveredId}
+                onHover={id => setHoveredId(id ?? undefined)}
+              />
+            ) : (
+              <EmptyMessage>
+                {activeTab === 'families' ? (
+                  <Trans>No families</Trans>
+                ) : (
+                  <Trans>No people</Trans>
+                )}
+              </EmptyMessage>
+            )}
+          </View>
+        )}
+      </ManagePage>
+    </SelectedProvider>
   );
 }

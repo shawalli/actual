@@ -6,6 +6,7 @@ import type { PersonEntity } from '@actual-app/core/types/models';
 
 import { useContextMenu } from '#hooks/useContextMenu';
 import { useNavigate } from '#hooks/useNavigate';
+import { useSelectedItems } from '#hooks/useSelected';
 import {
   useDeletePeopleMutation,
   useHidePeopleMutation,
@@ -23,6 +24,7 @@ export function usePersonRowMenu(
 ) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const selectedIds = useSelectedItems();
   const { mutate: deletePeople } = useDeletePeopleMutation();
   const { mutate: hidePeople } = useHidePeopleMutation();
   const { mutate: unhidePeople } = useUnhidePeopleMutation();
@@ -41,10 +43,17 @@ export function usePersonRowMenu(
     });
   };
 
+  // Right-clicking a selected row acts on the whole selection; any other row
+  // acts on itself. Renaming edits one row, so it's only offered for one.
+  const contextActionIds = selectedIds.has(person.id)
+    ? Array.from(selectedIds)
+    : [person.id];
+  const isSingleAction = contextActionIds.length === 1;
+
   useContextMenu({
     triggerRef,
     items: [
-      {
+      isSingleAction && {
         name: 'rename',
         text: t('Rename tag'),
         onClick: () => onEdit(person.id, 'tag'),
@@ -52,18 +61,18 @@ export function usePersonRowMenu(
       {
         name: 'delete',
         text: t('Delete'),
-        onClick: () => deletePeople({ ids: [person.id] }),
+        onClick: () => deletePeople({ ids: contextActionIds }),
       },
       person.hidden
         ? {
             name: 'unhide',
             text: t('Unhide'),
-            onClick: () => unhidePeople({ ids: [person.id] }),
+            onClick: () => unhidePeople({ ids: contextActionIds }),
           }
         : {
             name: 'hide',
             text: t('Hide'),
-            onClick: () => hidePeople({ ids: [person.id] }),
+            onClick: () => hidePeople({ ids: contextActionIds }),
           },
     ],
   });

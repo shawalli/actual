@@ -52,6 +52,11 @@ function setup(people: PersonEntity[]) {
     calls.push([name, args]);
     return 'id';
   };
+  // The bulk handlers take the ids and return them
+  const recordIds = (name: string) => async (ids: string[]) => {
+    calls.push([name, ids]);
+    return ids;
+  };
   // The handlers return ids or rows; the tests only look at what they get
   const recordRow = (name: string) => async (args: unknown) => {
     calls.push([name, args]);
@@ -64,6 +69,9 @@ function setup(people: PersonEntity[]) {
     'people-convert-to-family': recordRow('people-convert-to-family'),
     'people-rename-preview': async () => 0,
     'people-rename': record('people-rename'),
+    'people-hide-all': recordIds('people-hide-all'),
+    'people-unhide-all': recordIds('people-unhide-all'),
+    'people-delete-all': recordIds('people-delete-all'),
     'families-suggest-handles': async () => ['smith-family-2', 'the-smiths'],
   });
   const queryClient = createTestQueryClient();
@@ -169,6 +177,85 @@ describe('ManagePeople', () => {
         }),
       ],
     ]);
+  });
+});
+
+describe('bulk actions', () => {
+  const joe: PersonEntity = {
+    id: 'joe',
+    kind: 'person',
+    handle: 'joe-smith',
+    firstName: 'Joe',
+    lastName: 'Smith',
+  };
+  const sam: PersonEntity = {
+    id: 'sam',
+    kind: 'person',
+    handle: 'sam-solo',
+    firstName: 'Sam',
+    lastName: 'Solo',
+  };
+
+  // The first select cell is the header's; the rest are the rows, in order
+  const rowSelect = (index: number) =>
+    screen.getAllByTestId('select')[index + 1];
+
+  it('hides every selected person at once', async () => {
+    const { calls } = setup([jane, joe, sam]);
+    await act(() => Promise.resolve());
+
+    await userEvent.click(rowSelect(0));
+    await userEvent.click(rowSelect(1));
+    await userEvent.click(screen.getByRole('button', { name: '2 People' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Hide/ }));
+
+    expect(calls).toEqual([['people-hide-all', ['jane', 'joe']]]);
+  });
+
+  it('deletes every selected person at once', async () => {
+    const { calls } = setup([jane, joe, sam]);
+    await act(() => Promise.resolve());
+
+    await userEvent.click(rowSelect(1));
+    await userEvent.click(rowSelect(2));
+    await userEvent.click(screen.getByRole('button', { name: '2 People' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Delete/ }));
+
+    expect(calls).toEqual([['people-delete-all', ['joe', 'sam']]]);
+  });
+
+  it('selects everyone from the header, and only offers rename for one row', async () => {
+    setup([jane, joe, sam]);
+    await act(() => Promise.resolve());
+
+    await userEvent.click(screen.getAllByTestId('select')[0]);
+    await userEvent.click(screen.getByRole('button', { name: '3 People' }));
+    expect(
+      screen.queryByRole('button', { name: /^Rename tag/ }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.keyboard('{Escape}');
+    await userEvent.click(screen.getAllByTestId('select')[0]);
+    await userEvent.click(rowSelect(0));
+    await userEvent.click(screen.getByRole('button', { name: '1 People' }));
+    expect(
+      screen.getByRole('button', { name: /^Rename tag/ }),
+    ).toBeInTheDocument();
+  });
+
+  it('drops the selection when switching tabs', async () => {
+    setup([jane, joe, smiths]);
+    await act(() => Promise.resolve());
+
+    await userEvent.click(rowSelect(0));
+    expect(
+      screen.getByRole('button', { name: '1 People' }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Families' }));
+    expect(
+      screen.queryByRole('button', { name: /^\d+ (People|Families)$/ }),
+    ).not.toBeInTheDocument();
   });
 });
 

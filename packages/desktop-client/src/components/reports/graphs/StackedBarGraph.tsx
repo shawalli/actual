@@ -198,6 +198,19 @@ type StackedBarGraphProps = {
   showOffBudget?: boolean;
   showTooltip?: boolean;
   interval?: string;
+  /** Set to false to draw the series side by side instead of stacked. */
+  stacked?: boolean;
+};
+
+// Split item names can be long, so they are angled and shortened like the
+// category labels of the bar graph
+const SPLIT_LABEL_MAX_LENGTH = 12;
+
+const shortenLabel = (value: string, compact: boolean) => {
+  const chars = Array.from(value);
+  return compact && chars.length > SPLIT_LABEL_MAX_LENGTH
+    ? `${chars.slice(0, SPLIT_LABEL_MAX_LENGTH - 1).join('')}…`
+    : value;
 };
 
 export function StackedBarGraph({
@@ -212,6 +225,7 @@ export function StackedBarGraph({
   showOffBudget,
   showTooltip = true,
   interval,
+  stacked = true,
 }: StackedBarGraphProps) {
   const animationProps = useRechartsAnimation();
   const navigate = useNavigate();
@@ -228,6 +242,15 @@ export function StackedBarGraph({
   const largestValue = data.intervalData
     .map(c => c[balanceTypeOp])
     .reduce((acc, cur) => (Math.abs(cur) > Math.abs(acc) ? cur : acc), 0);
+
+  const isSplit = !!data.splitBy;
+  const longestLabelLength = isSplit
+    ? data.intervalData.reduce(
+        (acc, c) =>
+          Math.max(acc, Array.from(shortenLabel(c.date, !!compact)).length),
+        0,
+      )
+    : 0;
 
   const leftMargin = Math.abs(largestValue) > 1000000 ? 20 : 0;
 
@@ -267,7 +290,16 @@ export function StackedBarGraph({
               )}
               <XAxis
                 dataKey="date"
-                tick={{ fill: theme.pageText }}
+                {...(isSplit && {
+                  angle: -35,
+                  height: Math.sqrt(longestLabelLength) * 25,
+                  tickFormatter: (value: string) =>
+                    shortenLabel(value, !!compact),
+                })}
+                tick={{
+                  fill: theme.pageText,
+                  ...(isSplit && { textAnchor: 'end' }),
+                }}
                 tickLine={{ stroke: theme.pageText }}
               />
               {!compact && <CartesianGrid strokeDasharray="3 3" />}
@@ -291,7 +323,7 @@ export function StackedBarGraph({
                   <Bar
                     key={entry.dataKey}
                     dataKey={entry.dataKey}
-                    stackId="a"
+                    stackId={stacked ? 'a' : undefined}
                     fill={entry.color}
                     {...animationProps}
                     onMouseLeave={() => {
@@ -315,7 +347,8 @@ export function StackedBarGraph({
                         filters,
                         showHiddenCategories,
                         showOffBudget,
-                        type: 'time',
+                        // A series report spans the whole date range
+                        type: isSplit ? 'totals' : 'time',
                         startDate: e.payload?.intervalStartDate,
                         endDate: e.payload?.intervalEndDate,
                         field: groupBy.toLowerCase(),
@@ -324,6 +357,15 @@ export function StackedBarGraph({
                         bucketTagNames: entry.bucketTagNames,
                         scopeTagNames: data.scopeTagNames,
                         interval,
+                        split: isSplit
+                          ? {
+                              field: data.splitBy.toLowerCase(),
+                              id: e.payload?.splitId,
+                              uncategorizedId: e.payload?.splitUncategorizedId,
+                              bucketTagNames: e.payload?.splitBucketTagNames,
+                              scopeTagNames: data.splitScopeTagNames,
+                            }
+                          : undefined,
                       })
                     }
                   >

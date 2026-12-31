@@ -21,3 +21,8 @@ export type PersonEntity = {
   /** Families only: ids of the current members. */
   memberIds?: string[];
 };
+
+/** Which people or families a custom report shows, like `CustomReportTagScope`. */
+export type CustomReportPeopleScope =
+  | { mode: 'all' }
+  | { mode: 'selected'; personIds: string[] };

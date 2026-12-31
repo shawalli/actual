@@ -28,6 +28,23 @@ function row(notes: string | null, amount = 100): QueryDataEntity {
 }
 
 describe('groupQueryDataByTags', () => {
+  it('leaves untagged rows and their group out with showUntagged: false', () => {
+    const result = groupQueryDataByTags({
+      assets: [row('#red', 100), row('nothing', 50), row('#other', 25)],
+      debts: [row(null, -40)],
+      tags,
+      showEmpty: true,
+      showUntagged: false,
+    });
+
+    expect(result.assets).toHaveLength(1);
+    expect(result.debts).toEqual([]);
+    expect(result.groups.map(group => group.id)).not.toContain(
+      UNTAGGED_BUCKET_ID,
+    );
+    expect(result.groups).toHaveLength(2);
+  });
+
   it('uses one bucket for distinct tags that collate equally in either order', () => {
     const result = groupQueryDataByTags({
       assets: [row('#é #é'), row('#é #é')],

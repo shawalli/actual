@@ -591,6 +591,187 @@ test.describe('Reports', () => {
       await expect(splitRow.getByRole('button')).toHaveText('Category');
     });
 
+    test('breaks each payee down by category with a series', async () => {
+      test.setTimeout(90_000);
+      const accountPage = await navigation.goToAccountPage(
+        'Capital One Checking',
+      );
+      await accountPage.createSingleTransaction({
+        debit: '11.11',
+        payee: 'Alpha Store',
+        category: 'Food',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '22.22',
+        payee: 'Beta Store',
+        category: 'Food',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '33.33',
+        payee: 'Alpha Store',
+        category: 'General',
+      });
+
+      reportsPage = await navigation.goToReportsPage();
+      await reportsPage.waitToLoad();
+      customReportPage = await reportsPage.goToCustomReportPage();
+
+      const splitRow = page.getByText('Split:', { exact: true }).locator('..');
+      await splitRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Payee', exact: true }).click();
+      const seriesRow = page
+        .getByText('Series:', { exact: true })
+        .locator('..');
+      await seriesRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Category', exact: true }).click();
+      await customReportPage.selectViz('Data Table');
+
+      // One row per series item (category), one column per split item (payee)
+      const foodRow = page.getByTestId('report-row-Food');
+      const generalRow = page.getByTestId('report-row-General');
+      await expect(foodRow.getByText('-11.11', { exact: true })).toBeVisible();
+      await expect(foodRow.getByText('-22.22', { exact: true })).toBeVisible();
+      await expect(
+        generalRow.getByText('-33.33', { exact: true }).first(),
+      ).toBeVisible();
+      await expect(generalRow).not.toContainText('-11.11');
+      await expect(generalRow).not.toContainText('-22.22');
+
+      await foodRow.getByText('-11.11', { exact: true }).click();
+      await page.waitForURL('**/accounts');
+
+      const drilldownAccountPage = new AccountPage(page);
+      const payees = drilldownAccountPage.transactionTable.getByTestId('payee');
+      await expect(payees.filter({ hasText: 'Alpha Store' })).toHaveCount(1);
+      await expect(payees.filter({ hasText: 'Beta Store' })).toHaveCount(0);
+      await expect(
+        drilldownAccountPage.transactionTable
+          .getByTestId('category')
+          .filter({ hasText: 'General' }),
+      ).toHaveCount(0);
+    });
+
+    test('breaks each category down by payee with a series', async () => {
+      test.setTimeout(90_000);
+      const accountPage = await navigation.goToAccountPage(
+        'Capital One Checking',
+      );
+      await accountPage.createSingleTransaction({
+        debit: '11.11',
+        payee: 'Alpha Store',
+        category: 'Food',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '22.22',
+        payee: 'Beta Store',
+        category: 'Food',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '33.33',
+        payee: 'Alpha Store',
+        category: 'General',
+      });
+
+      reportsPage = await navigation.goToReportsPage();
+      await reportsPage.waitToLoad();
+      customReportPage = await reportsPage.goToCustomReportPage();
+
+      // Split defaults to Category
+      const seriesRow = page
+        .getByText('Series:', { exact: true })
+        .locator('..');
+      await seriesRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Payee', exact: true }).click();
+      await customReportPage.selectViz('Data Table');
+
+      // One row per series item (payee), one column per split item (category)
+      const alphaRow = page.getByTestId('report-row-Alpha Store');
+      const betaRow = page.getByTestId('report-row-Beta Store');
+      await expect(alphaRow).toContainText('-11.11');
+      await expect(alphaRow).toContainText('-33.33');
+      await expect(alphaRow).not.toContainText('-22.22');
+      await expect(betaRow).toContainText('-22.22');
+      await expect(betaRow).not.toContainText('-11.11');
+      await expect(betaRow).not.toContainText('-33.33');
+
+      await alphaRow.getByText('-11.11', { exact: true }).click();
+      await page.waitForURL('**/accounts');
+
+      const drilldownAccountPage = new AccountPage(page);
+      await expect(
+        drilldownAccountPage.transactionTable
+          .getByTestId('payee')
+          .filter({ hasText: 'Alpha Store' }),
+      ).toHaveCount(1);
+      await expect(
+        drilldownAccountPage.transactionTable
+          .getByTestId('payee')
+          .filter({ hasText: 'Beta Store' }),
+      ).toHaveCount(0);
+      await expect(
+        drilldownAccountPage.transactionTable
+          .getByTestId('category')
+          .filter({ hasText: 'General' }),
+      ).toHaveCount(0);
+    });
+
+    // fork: people-reports
+    test('splits gifts by person and stacks them by tag', async () => {
+      test.setTimeout(120_000);
+      const peoplePage = await navigation.goToPeoplePage();
+      await peoplePage.addPerson({ first: 'Alice' });
+      await peoplePage.addPerson({ first: 'Bob' });
+
+      const settingsPage = await navigation.goToSettingsPage();
+      await settingsPage.goToSection('Tags');
+      await page
+        .getByRole('button', { name: 'Add new tag', exact: true })
+        .click();
+      for (const tag of ['xmas', 'bday']) {
+        await page.getByPlaceholder('New tag', { exact: true }).fill(tag);
+        await page.getByTestId('new-tag').getByTestId('add-button').click();
+        await expect(page.getByText(`#${tag}`, { exact: true })).toBeVisible();
+      }
+
+      const accountPage = await navigation.goToAccountPage(
+        'Capital One Checking',
+      );
+      await accountPage.createSingleTransaction({
+        debit: '40.00',
+        payee: 'Gift Shop',
+        notes: '#xmas @alice',
+        category: 'General',
+      });
+      await accountPage.createSingleTransaction({
+        debit: '30.00',
+        payee: 'Gift Shop',
+        notes: '#bday @alice @bob',
+        category: 'General',
+      });
+
+      reportsPage = await navigation.goToReportsPage();
+      await reportsPage.waitToLoad();
+      customReportPage = await reportsPage.goToCustomReportPage();
+
+      const splitRow = page.getByText('Split:', { exact: true }).locator('..');
+      await splitRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Person', exact: true }).click();
+      const seriesRow = page
+        .getByText('Series:', { exact: true })
+        .locator('..');
+      await seriesRow.getByRole('button').click();
+      await page.getByRole('button', { name: 'Tag', exact: true }).click();
+      await customReportPage.selectViz('Data Table');
+
+      // #bday: 30.00 split evenly between @alice and @bob
+      const bdayRow = page.getByTestId('report-row-#bday');
+      // One -15.00 cell each for @alice and @bob (the row total is -30.00)
+      await expect(bdayRow).toContainText(/-15\.00.*-15\.00/);
+      // #xmas: all 40.00 belongs to @alice
+      const xmasRow = page.getByTestId('report-row-#xmas');
+      await expect(xmasRow).toContainText('-40.00');
+    });
+
     test('warns about missing scoped tags without transaction filters', async () => {
       await page.evaluate(() => {
         sessionStorage.setItem('url', window.location.pathname);

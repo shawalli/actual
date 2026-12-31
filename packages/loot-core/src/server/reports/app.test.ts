@@ -9,7 +9,11 @@ import { app as dashboardApp } from '#server/dashboard/app';
 import * as db from '#server/db';
 import { loadMappings } from '#server/db/mappings';
 import { runMutator } from '#server/mutators';
-import type { CustomReportEntity, CustomReportTagScope } from '#types/models';
+import type {
+  CustomReportEntity,
+  CustomReportPeopleScope, // fork: people-reports
+  CustomReportTagScope,
+} from '#types/models';
 
 import { app as reportApp, reportModel } from './app';
 
@@ -177,4 +181,121 @@ describe('custom report tag scope mapping', () => {
       expect(importedReport.tagScope).toEqual(tagScope);
     },
   );
+});
+
+describe('custom report series mapping', () => {
+  beforeEach(async () => {
+    await global.emptyDatabase()();
+    await loadMappings();
+  });
+
+  it('round-trips series settings through metadata, retaining other metadata', async () => {
+    const seriesTagScope = {
+      mode: 'selected',
+      tagIds: ['xmas-id'],
+    } satisfies CustomReportTagScope;
+    await db.insertWithSchema(
+      'custom_reports',
+      reportModel.fromJS({
+        ...report,
+        groupBy: 'Payee',
+        seriesBy: 'Tag',
+        seriesTagScope,
+        tagMatchMode: 'split',
+        showUnmatched: false,
+        metadata: { presentation: 'compact' },
+      }),
+    );
+
+    const [loadedReport] = await reportApp.handlers['report/get']();
+    expect(loadedReport).toMatchObject({
+      seriesBy: 'Tag',
+      seriesTagScope,
+      tagMatchMode: 'split',
+      showUnmatched: false,
+      metadata: { presentation: 'compact' },
+    });
+  });
+
+  it('leaves series settings undefined when they are not set', () => {
+    const row = reportModel.fromJS(report);
+    // Undefined keys drop out when the metadata is stored as JSON
+    expect(JSON.parse(JSON.stringify(row.metadata))).not.toHaveProperty(
+      'seriesBy',
+    );
+    const loaded = reportModel.toJS({ ...row, metadata: {} });
+    expect(loaded.seriesBy).toBeUndefined();
+    expect(loaded.seriesTagScope).toBeUndefined();
+    expect(loaded.tagMatchMode).toBeUndefined();
+    expect(loaded.showUnmatched).toBeUndefined();
+    expect(loaded.metadata).toEqual({});
+  });
+
+  it('accepts a valid series', () => {
+    expect(() =>
+      reportModel.validate({
+        ...report,
+        groupBy: 'Payee',
+        seriesBy: 'Tag',
+        seriesTagScope: { mode: 'all' },
+        tagMatchMode: 'combine',
+      }),
+    ).not.toThrow();
+  });
+
+  it.each([
+    { seriesBy: 'Tag', seriesTagScope: { mode: 'selected' } },
+    { seriesBy: 'Tag', seriesTagScope: { mode: 'unknown' } },
+    { seriesBy: 'Tag', seriesTagScope: null },
+    { tagMatchMode: 'merge' },
+    { groupBy: 'Payee', seriesBy: 'Payee' },
+    { groupBy: 'Payee', seriesBy: 'Tag', balanceType: 'Budgeted' },
+  ])('rejects invalid series settings: %j', invalid => {
+    expect(() =>
+      reportModel.validate({ ...report, ...invalid } as CustomReportEntity),
+    ).toThrow();
+  });
+});
+
+// fork: people-reports
+describe('custom report people scopes', () => {
+  it('round-trips people scopes through metadata', () => {
+    const peopleScope = {
+      mode: 'selected',
+      personIds: ['alice', 'bob'],
+    } satisfies CustomReportPeopleScope;
+    const row = reportModel.fromJS({
+      ...report,
+      groupBy: 'Person',
+      seriesBy: 'Tag',
+      peopleScope,
+      seriesPeopleScope: { mode: 'all' },
+    });
+    const loaded = reportModel.toJS(JSON.parse(JSON.stringify(row)));
+    expect(loaded).toMatchObject({
+      peopleScope,
+      seriesPeopleScope: { mode: 'all' },
+    });
+    expect(loaded.metadata).toEqual({});
+  });
+
+  it('rejects an invalid people scope', () => {
+    expect(() =>
+      reportModel.validate({
+        ...report,
+        peopleScope: { mode: 'selected', personIds: [1] },
+      } as unknown as CustomReportEntity),
+    ).toThrow('Invalid report people scope.');
+  });
+
+  it('rejects people dimensions for budgeted amounts', () => {
+    expect(() =>
+      reportModel.validate({
+        ...report,
+        groupBy: 'Category',
+        seriesBy: 'Family',
+        balanceType: 'Budgeted',
+      }),
+    ).toThrow('Budgeted reports cannot be split by people.');
+  });
 });

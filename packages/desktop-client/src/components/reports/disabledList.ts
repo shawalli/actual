@@ -115,6 +115,8 @@ const totalGraphOptions: graphOptions[] = [
       'Payee',
       'Account',
       'Tag',
+      'Person', // fork: people-reports
+      'Family', // fork: people-reports
     ],
     defaultSplit: 'Interval',
     disabledType: [],
@@ -185,6 +187,21 @@ const modeOptions = [
     defaultGraph: 'TableGraph',
   },
 ];
+
+// Graphs that can't break each bar down by a series
+const seriesDisabledGraphs = ['AreaGraph', 'DonutGraph', 'LineGraph'];
+
+/**
+ * The graphs that are unavailable in a mode. An active series (total mode
+ * only) rules out the graphs that can't show it.
+ */
+export function disabledModeGraphs(mode: string, seriesBy?: string) {
+  const disabledGraphs =
+    modeOptions.find(d => d.description === mode)?.disabledGraph ?? [];
+  return mode === 'total' && seriesBy
+    ? [...new Set([...disabledGraphs, ...seriesDisabledGraphs])]
+    : disabledGraphs;
+}
 
 export function disabledGraphList(
   item: string,

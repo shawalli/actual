@@ -8,7 +8,38 @@ import { requiredFields } from '#server/models';
 import { mutator } from '#server/mutators';
 import { undoable } from '#server/undo';
 import { q } from '#shared/query';
-import type { CustomReportData, CustomReportEntity } from '#types/models';
+import type {
+  CustomReportData,
+  CustomReportEntity,
+  CustomReportPeopleScope, // fork: people-reports
+  CustomReportTagScope,
+} from '#types/models';
+
+function isValidTagScope(scope: CustomReportTagScope | undefined) {
+  return (
+    scope === undefined ||
+    (scope !== null &&
+      ['all', 'selected'].includes(scope.mode) &&
+      (scope.mode !== 'selected' ||
+        (Array.isArray(scope.tagIds) &&
+          scope.tagIds.every(id => typeof id === 'string'))))
+  );
+}
+
+// fork: people-reports
+function isValidPeopleScope(scope: CustomReportPeopleScope | undefined) {
+  return (
+    scope === undefined ||
+    (scope !== null &&
+      ['all', 'selected'].includes(scope.mode) &&
+      (scope.mode !== 'selected' ||
+        (Array.isArray(scope.personIds) &&
+          scope.personIds.every(id => typeof id === 'string'))))
+  );
+}
+
+// fork: people-reports. Person/Family read notes, which budgets don't have.
+const PEOPLE_DIMENSIONS = ['Person', 'Family'];
 
 export const reportModel = {
   validate(
@@ -29,23 +60,65 @@ export const reportModel = {
       throw new ValidationError('Budgeted reports cannot be split by tags.');
     }
 
-    const scope = report.tagScope;
-    if (
-      scope !== undefined &&
-      (scope === null ||
-        !['all', 'selected'].includes(scope.mode) ||
-        (scope.mode === 'selected' &&
-          (!Array.isArray(scope.tagIds) ||
-            scope.tagIds.some(id => typeof id !== 'string'))))
-    ) {
+    if (!isValidTagScope(report.tagScope)) {
       throw new ValidationError('Invalid report tag scope.');
+    }
+
+    if (!isValidTagScope(report.seriesTagScope)) {
+      throw new ValidationError('Invalid report series tag scope.');
+    }
+
+    if (
+      report.tagMatchMode !== undefined &&
+      !['combine', 'split'].includes(report.tagMatchMode)
+    ) {
+      throw new ValidationError(
+        'Invalid report tag match mode: ' + report.tagMatchMode,
+      );
+    }
+
+    // fork: people-reports
+    if (
+      report.balanceType === 'Budgeted' &&
+      [report.groupBy, report.seriesBy].some(
+        key => !!key && PEOPLE_DIMENSIONS.includes(key),
+      )
+    ) {
+      throw new ValidationError('Budgeted reports cannot be split by people.');
+    }
+    if (
+      !isValidPeopleScope(report.peopleScope) ||
+      !isValidPeopleScope(report.seriesPeopleScope)
+    ) {
+      throw new ValidationError('Invalid report people scope.');
+    }
+
+    if (report.seriesBy !== undefined) {
+      if (report.seriesBy === report.groupBy) {
+        throw new ValidationError('Report series must differ from the split.');
+      }
+
+      if (report.seriesBy === 'Tag' && report.balanceType === 'Budgeted') {
+        throw new ValidationError(
+          'Budgeted reports cannot be broken down by tags.',
+        );
+      }
     }
 
     return report;
   },
 
   toJS(row: CustomReportData): CustomReportEntity {
-    const { tagScope, ...metadata } = row.metadata ?? {};
+    const {
+      tagScope,
+      seriesBy,
+      seriesTagScope,
+      tagMatchMode,
+      showUnmatched,
+      peopleScope, // fork: people-reports
+      seriesPeopleScope, // fork: people-reports
+      ...metadata
+    } = row.metadata ?? {};
 
     return {
       id: row.id,
@@ -57,6 +130,12 @@ export const reportModel = {
       mode: row.mode,
       groupBy: row.group_by,
       tagScope,
+      seriesBy,
+      seriesTagScope,
+      tagMatchMode,
+      showUnmatched,
+      peopleScope, // fork: people-reports
+      seriesPeopleScope, // fork: people-reports
       sortBy: row.sort_by,
       interval: row.interval,
       balanceType: row.balance_type,
@@ -97,7 +176,16 @@ export const reportModel = {
       graph_type: report.graphType,
       conditions: report.conditions,
       conditions_op: report.conditionsOp,
-      metadata: { ...report.metadata, tagScope: report.tagScope },
+      metadata: {
+        ...report.metadata,
+        tagScope: report.tagScope,
+        seriesBy: report.seriesBy,
+        seriesTagScope: report.seriesTagScope,
+        tagMatchMode: report.tagMatchMode,
+        showUnmatched: report.showUnmatched,
+        peopleScope: report.peopleScope, // fork: people-reports
+        seriesPeopleScope: report.seriesPeopleScope, // fork: people-reports
+      },
     };
   },
 };

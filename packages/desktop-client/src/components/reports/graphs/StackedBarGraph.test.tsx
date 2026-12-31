@@ -18,9 +18,13 @@ type TooltipEntry = {
 // hover a chart in jsdom. Stubbing the chart primitives renders the tooltip
 // content directly with the payload recharts would have handed it.
 let tooltipPayload: TooltipEntry[] = [];
+const barProps = vi.hoisted(() => [] as { stackId?: string }[]);
 
 vi.mock('recharts', () => ({
-  Bar: () => null,
+  Bar: (props: { stackId?: string }) => {
+    barProps.push(props);
+    return null;
+  },
   BarChart: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   CartesianGrid: () => null,
   LabelList: () => null,
@@ -63,7 +67,11 @@ function makeEntry(name: string, value: number): TooltipEntry {
 
 // recharts hands the payload over in reverse order, and the tooltip reverses
 // it back, so the payload here is written last-category-first
-function renderTooltip(entries: TooltipEntry[], { compact = true } = {}) {
+function renderTooltip(
+  entries: TooltipEntry[],
+  { compact = true, stacked = true } = {},
+) {
+  barProps.length = 0;
   tooltipPayload = entries.slice(0).reverse();
 
   render(
@@ -85,6 +93,7 @@ function renderTooltip(entries: TooltipEntry[], { compact = true } = {}) {
           compact={compact}
           viewLabels={false}
           balanceTypeOp="totalDebts"
+          stacked={stacked}
         />
       </MemoryRouter>
     </TestProviders>,
@@ -146,5 +155,21 @@ describe('StackedBarGraph tooltip', () => {
 
     expect(screen.getByText('Gifts')).toBeInTheDocument();
     expect(document.body).not.toHaveTextContent('...');
+  });
+});
+
+describe('StackedBarGraph stacking', () => {
+  it('stacks the bars by default', () => {
+    renderTooltip([makeEntry('Food', 1000), makeEntry('Fun', 2000)]);
+
+    expect(barProps.map(p => p.stackId)).toEqual(['a', 'a']);
+  });
+
+  it('draws the bars side by side when not stacked', () => {
+    renderTooltip([makeEntry('Food', 1000), makeEntry('Fun', 2000)], {
+      stacked: false,
+    });
+
+    expect(barProps.map(p => p.stackId)).toEqual([undefined, undefined]);
   });
 });

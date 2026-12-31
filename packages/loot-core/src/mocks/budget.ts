@@ -18,7 +18,11 @@ import type {
   TransactionEntity,
 } from '#types/models';
 
-import { withDemoPeople } from './people-demo'; // fork: people-tags
+import {
+  demoPeopleTransactions, // fork: people-tags
+  insertDemoPeople, // fork: people-tags
+  withDemoPeople, // fork: people-tags
+} from './people-demo';
 import { random } from './random';
 
 import type { CategoryGroupDefinition } from '.';
@@ -379,6 +383,19 @@ async function fillPrimaryChecking(
       });
     }
   }
+
+  // fork: people-tags
+  transactions.push(
+    ...demoPeopleTransactions({
+      accountId: account.id,
+      payeeId: (
+        expensePayees.find(p => p.name === 'Online store') ?? expensePayees[0]
+      ).id,
+      categoryIds: Object.fromEntries(
+        expenseCategories.map(c => [c.name, c.id]),
+      ),
+    }),
+  );
 
   let earliestDate = null;
   transactions.forEach(t => {
@@ -876,6 +893,11 @@ export async function createTestBudget(handlers: Handlers) {
       await insertDemoTags(handlers);
     }),
   );
+
+  // fork: people-tags
+  // Outside the batch above: a family looks up its members in the database,
+  // so the people have to be written before it's created.
+  await runMutator(() => insertDemoPeople(handlers));
 
   await runMutator(() =>
     batchMessages(async () => {

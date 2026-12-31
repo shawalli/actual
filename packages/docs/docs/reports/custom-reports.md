@@ -18,7 +18,7 @@ The **Type** menu can be used to change the display of transactions shown in the
 2. Deposit: inflows to on budget accounts
 3. Net: sum of outflows and inflows across on budget accounts. Net results are the figures shown in Budget page under Spent and Received columns. This option is currently available in Data Table, Area Graph and partially available in Bar Graph and Donut Graph
 
-This sum can be **Split** by Category, Group, Payee, Account or Month.
+This sum can be **Split** by Category, Group, Payee, Account, Tag or Month.
 Note that Split by Account shows sum of transactions from on budget account, not periodic balance.
 Monthly breakdowns are provided by changing Mode from Total to Time.
 
@@ -28,6 +28,27 @@ Monthly breakdowns are provided by changing Mode from Total to Time.
 - **B. Split.** What the sum is split by.
 - **C. Type.** Payment, Deposit or Net.
 - **D. Date filters.** **Live** or **Static** dates, and the **Range** they cover.
+
+### Series
+
+In **Total** mode, the **Series** menu breaks each Split item down by a second dimension. Each bar then shows how that
+item divides up: for example, **Split** by Payee with **Series** by Category shows what you buy at each store, and
+**Split** by Tag with **Series** by Category shows where the money for each tagged trip went.
+
+- **Stacked Bar Graph** stacks the Series items within each bar, and is what the bar button picks when a Series is set. To see them next to each other instead, turn on `Show bars side by side` under Options.
+- **Data Table** shows one row per Series item and one column per Split item, with totals.
+- Clicking a bar segment or a table cell shows the transactions that match both items.
+
+When Split or Series is Tag, **Multiple tags** chooses how a transaction with several tags counts. **Combine** puts it
+in a bucket for that combination of tags (`#a + #b`). **Split evenly** divides its amount between the tags.
+
+Series is not available in Time mode or for Budgeted amounts, and it can't be shown as an Area, Line or Donut graph.
+
+<!-- fork: people-reports -->
+
+Split and Series can also be **Person** or **Family**, using the `@people` in transaction notes. When a note mentions
+several people, they share the amount evenly. A family counts as each of its members. People outside the chosen scope
+are summed under **Other people**, and notes without people under **No person**. To leave these two out of the report, turn off `Show transactions without people` (or `Show transactions without a family`) under Options.
 
 ### Date Filters
 
@@ -43,6 +64,8 @@ Under Options, reports behavior can be changed
   - Transfers: include all transfers across on budget account. Transfers from on budget to off budget are not counted.
   - Off budget: include all transactions in off budget accounts. Transfers from on budget to off budget are not counted.
 - `Show uncategorized` will show transactions which have not been assigned a category.
+- `Show untagged` appears when Split or Series is Tag. Turn it off to leave out transactions without a tag, so that only tagged transactions count.
+- `Show bars side by side` appears for bar graphs with a Series. It groups the Series items next to each other instead of stacking them.
 
 Single Categories or entire Groups can be excluded from the Report by using the list on the bottom left side.
 Grayed out options in dropdown menus are not yet available for the chosen report.

@@ -23,6 +23,8 @@ type ChooseGraphProps = {
   graphType: string;
   balanceType: string;
   groupBy: string;
+  /** With a series, `groupBy` is the series and this is the split. */
+  splitBy?: string;
   interval: string;
   setScrollWidth?: (value: number) => void;
   viewLabels?: boolean;
@@ -42,6 +44,7 @@ export function ChooseGraph({
   graphType,
   balanceType,
   groupBy,
+  splitBy,
   interval,
   setScrollWidth,
   viewLabels = false,
@@ -111,6 +114,25 @@ export function ChooseGraph({
         showHiddenCategories={showHiddenCategories}
         showOffBudget={showOffBudget}
         showTooltip={showTooltip}
+      />
+    );
+  }
+  if (graphType === 'BarGraph' && splitBy) {
+    // A series breaks each bar down, so show its items side by side
+    return (
+      <StackedBarGraph
+        style={graphStyle}
+        compact={compact}
+        data={data}
+        filters={filters}
+        viewLabels={viewLabels}
+        balanceTypeOp={balanceTypeOp}
+        groupBy={groupBy}
+        showHiddenCategories={showHiddenCategories}
+        showOffBudget={showOffBudget}
+        showTooltip={showTooltip}
+        interval={interval}
+        stacked={false}
       />
     );
   }
@@ -199,6 +221,7 @@ export function ChooseGraph({
         handleScroll={handleScroll}
         balanceTypeOp={balanceTypeOp}
         groupBy={groupBy}
+        splitBy={splitBy}
         data={data}
         filters={filters}
         mode={mode}

@@ -63,6 +63,8 @@ const groupByOptions = [
   { description: t('Payee'), key: 'Payee' },
   { description: t('Account'), key: 'Account' },
   { description: t('Tag'), key: 'Tag' },
+  { description: t('Person'), key: 'Person' }, // fork: people-reports
+  { description: t('Family'), key: 'Family' }, // fork: people-reports
   { description: t('Interval'), key: 'Interval' },
 ];
 
@@ -497,6 +499,8 @@ export const groupBySelections = (
       groupByLabel = 'account';
       break;
     case 'Tag':
+    case 'Person': // fork: people-reports
+    case 'Family': // fork: people-reports
       groupByList = [];
       groupByLabel = 'tagBucketId';
       break;

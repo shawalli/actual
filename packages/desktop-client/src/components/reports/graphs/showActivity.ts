@@ -13,6 +13,97 @@ import { t } from 'i18next';
 
 import { ReportOptions } from '#components/reports/ReportOptions';
 
+type DrilldownTarget = {
+  field?: string; // 'group' becomes a category_group filter
+  id?: string | string[]; // supports array for oneOf
+  uncategorizedId?: 'off_budget' | 'transfer' | 'other' | 'all';
+  bucketTagNames?: string[];
+  scopeTagNames?: string[];
+};
+
+/**
+ * Builds the filter for one dimension item (a category, a tag bucket, ...),
+ * or a falsy value when the item can't be filtered on.
+ */
+export function makeDrilldownFilter({
+  field,
+  id,
+  uncategorizedId,
+  bucketTagNames,
+  scopeTagNames = [],
+}: DrilldownTarget) {
+  switch (field) {
+    case 'tag':
+      if (bucketTagNames) {
+        return {
+          field: 'notes',
+          op: 'hasTags',
+          value: bucketTagNames.map(tag => `#${tag}`).join(' '),
+          type: 'string',
+          customName:
+            bucketTagNames.length === 0
+              ? t('Tag: Untagged')
+              : t('Tag: {{tags}}', {
+                  tags: bucketTagNames.map(tag => `#${tag}`).join(' + '),
+                }),
+          queryFilter: makeExactTagSetQueryFilter(
+            bucketTagNames,
+            scopeTagNames,
+          ),
+        };
+      }
+      break;
+    // fork: people-reports
+    case 'person':
+    case 'family': {
+      // The placeholder buckets (no person, other people, ...) have no filter
+      if (
+        typeof id !== 'string' ||
+        /^(people|families):(none|other)$/.test(id)
+      ) {
+        return undefined;
+      }
+      return {
+        field: 'notes',
+        op: field === 'family' ? 'hasFamilies' : 'hasPeople',
+        value: [id],
+        type: 'string',
+      };
+    }
+    case 'category':
+      if (uncategorizedId === 'transfer') {
+        return {
+          field: 'transfer',
+          op: 'is',
+          value: true,
+          type: 'boolean',
+        };
+      }
+      break;
+    case 'group':
+      return (
+        !uncategorizedId &&
+        id && {
+          field: 'category_group',
+          op: 'is',
+          value: id,
+          type: 'id',
+        }
+      );
+    default:
+      break;
+  }
+
+  return (
+    id && {
+      field,
+      op: Array.isArray(id) ? 'oneOf' : 'is',
+      value: id,
+      type: 'id',
+    }
+  );
+}
+
 type showActivityProps = {
   navigate: NavigateFunction;
   categories: { list: CategoryEntity[]; grouped: CategoryGroupEntity[] };
@@ -24,13 +115,10 @@ type showActivityProps = {
   type: string;
   startDate: string;
   endDate?: string;
-  field?: string; // 'group' becomes a category_group filter
-  id?: string | string[]; // changed: supports array for oneOf
-  uncategorizedId?: 'off_budget' | 'transfer' | 'other' | 'all';
   interval?: string;
-  bucketTagNames?: string[];
-  scopeTagNames?: string[];
-};
+  /** A second dimension item to filter on, for reports with a Series. */
+  split?: DrilldownTarget;
+} & DrilldownTarget;
 
 export function showActivity({
   navigate,
@@ -48,7 +136,8 @@ export function showActivity({
   uncategorizedId,
   interval = 'Day',
   bucketTagNames,
-  scopeTagNames = [],
+  scopeTagNames,
+  split,
 }: showActivityProps) {
   const isOutFlow =
     balanceTypeOp === 'totalDebts' || type === 'debts' ? true : false;
@@ -67,50 +156,19 @@ export function showActivity({
   // filtered as a start-to-end date range instead.
   const isDateOp =
     interval === 'Weekly' || interval === 'Quarterly' || type !== 'time';
-  const drilldownFilter =
-    field === 'tag' && bucketTagNames
-      ? {
-          field: 'notes',
-          op: 'hasTags',
-          value: bucketTagNames.map(tag => `#${tag}`).join(' '),
-          type: 'string',
-          customName:
-            bucketTagNames.length === 0
-              ? t('Tag: Untagged')
-              : t('Tag: {{tags}}', {
-                  tags: bucketTagNames.map(tag => `#${tag}`).join(' + '),
-                }),
-          queryFilter: makeExactTagSetQueryFilter(
-            bucketTagNames,
-            scopeTagNames,
-          ),
-        }
-      : field === 'category' && uncategorizedId === 'transfer'
-        ? {
-            field: 'transfer',
-            op: 'is',
-            value: true,
-            type: 'boolean',
-          }
-        : field === 'group'
-          ? !uncategorizedId &&
-            id && {
-              field: 'category_group',
-              op: 'is',
-              value: id,
-              type: 'id',
-            }
-          : id && {
-              // changed: use oneOf when id is an array, is when it's a string
-              field,
-              op: Array.isArray(id) ? 'oneOf' : 'is',
-              value: id,
-              type: 'id',
-            };
+  const drilldownFilter = makeDrilldownFilter({
+    field,
+    id,
+    uncategorizedId,
+    bucketTagNames,
+    scopeTagNames,
+  });
+  const splitFilter = split && makeDrilldownFilter(split);
 
   const filterConditions = [
     ...filters,
     drilldownFilter,
+    splitFilter,
     {
       field: 'date',
       op: isDateOp ? 'gte' : 'is',

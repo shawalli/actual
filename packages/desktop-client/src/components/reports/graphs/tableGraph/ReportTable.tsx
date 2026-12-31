@@ -23,6 +23,7 @@ type ReportTableProps = {
   totalScrollRef: RefObject<HTMLDivElement | null>;
   handleScroll: UIEventHandler<HTMLDivElement>;
   groupBy: string;
+  splitBy?: string;
   balanceTypeOp: balanceTypeOpType;
   data: DataEntity;
   filters?: RuleConditionEntity[];
@@ -57,6 +58,7 @@ export function ReportTable({
   totalScrollRef,
   handleScroll,
   groupBy,
+  splitBy,
   balanceTypeOp,
   data,
   filters,
@@ -95,6 +97,8 @@ export function ReportTable({
         showOffBudget={showOffBudget}
         interval={interval}
         scopeTagNames={data.scopeTagNames}
+        splitBy={data.splitBy}
+        splitScopeTagNames={data.splitScopeTagNames}
       />
     );
   };
@@ -127,6 +131,8 @@ export function ReportTable({
         height={32 + scrollWidthTotals}
         interval={interval}
         scopeTagNames={data.scopeTagNames}
+        splitBy={data.splitBy}
+        splitScopeTagNames={data.splitScopeTagNames}
         colorized
       />
     );
@@ -139,6 +145,7 @@ export function ReportTable({
         handleScroll={handleScroll}
         data={data.intervalData}
         groupBy={groupBy}
+        splitBy={splitBy}
         interval={interval}
         balanceTypeOp={balanceTypeOp}
         compact={compact}

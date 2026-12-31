@@ -35,6 +35,7 @@ import {
   disabledGraphList,
   disabledLegendLabel,
   disabledList,
+  disabledModeGraphs,
 } from '#components/reports/disabledList';
 import { getLiveRange } from '#components/reports/getLiveRange';
 import { LoadingIndicator } from '#components/reports/LoadingIndicator';
@@ -49,9 +50,12 @@ import { ReportSidebar } from '#components/reports/ReportSidebar';
 import { ReportSummary } from '#components/reports/ReportSummary';
 import { ReportTopbar } from '#components/reports/ReportTopbar';
 import type { SavedStatus } from '#components/reports/SaveReportMenu';
+import { getSeriesGraphProps } from '#components/reports/seriesGraphProps';
 import { setSessionReport } from '#components/reports/setSessionReport';
 import { createCustomSpreadsheet } from '#components/reports/spreadsheets/custom-spreadsheet';
 import { createGroupedSpreadsheet } from '#components/reports/spreadsheets/grouped-spreadsheet';
+import { normalizePeopleScope } from '#components/reports/spreadsheets/peopleDimensions'; // fork: people-reports
+import { createSeriesSpreadsheet } from '#components/reports/spreadsheets/series-spreadsheet';
 import { normalizeTagScope } from '#components/reports/tagScope';
 import { useReport } from '#components/reports/useReport';
 import { calculateHasWarning, fromDateRepr } from '#components/reports/util';
@@ -63,6 +67,7 @@ import { useLocale } from '#hooks/useLocale';
 import { useLocalPref } from '#hooks/useLocalPref';
 import { useNavigate } from '#hooks/useNavigate';
 import { usePayees } from '#hooks/usePayees';
+import { usePeople } from '#hooks/usePeople'; // fork: people-reports
 import { useReport as useCustomReport } from '#hooks/useReport';
 import { useRuleConditionFilters } from '#hooks/useRuleConditionFilters';
 import { useSyncedPref } from '#hooks/useSyncedPref';
@@ -274,6 +279,24 @@ function CustomReportInner({
   const [groupBy, setGroupBy] = useState(loadReport.groupBy);
   const [tagScope, setTagScope] = useState(
     normalizeTagScope(loadReport.tagScope),
+  );
+  // fork: people-reports
+  const [peopleScope, setPeopleScope] = useState(
+    normalizePeopleScope(loadReport.peopleScope),
+  );
+  const [seriesBy, setSeriesBy] = useState(loadReport.seriesBy);
+  // fork: people-reports
+  const [seriesPeopleScope, setSeriesPeopleScope] = useState(
+    normalizePeopleScope(loadReport.seriesPeopleScope),
+  );
+  const [seriesTagScope, setSeriesTagScope] = useState(
+    normalizeTagScope(loadReport.seriesTagScope),
+  );
+  const [tagMatchMode, setTagMatchMode] = useState(
+    loadReport.tagMatchMode ?? 'combine',
+  );
+  const [showUnmatched, setShowUnmatched] = useState(
+    loadReport.showUnmatched ?? true,
   );
   const [metadata, setMetadata] = useState(loadReport.metadata);
   const [interval, setInterval] = useState(loadReport.interval);
@@ -496,6 +519,7 @@ function CustomReportInner({
   const sortByOp: sortByOpType = sortBy || 'desc';
   const { data: payees = [] } = usePayees();
   const { data: accounts = [] } = useAccounts();
+  const { data: people = [] } = usePeople(); // fork: people-reports
 
   const hasWarning = calculateHasWarning(conditions, {
     categories: categories.list,
@@ -503,6 +527,15 @@ function CustomReportInner({
     accounts,
     tags,
     tagScope: groupBy === 'Tag' ? tagScope : undefined,
+    seriesTagScope:
+      mode === 'total' && seriesBy === 'Tag' ? seriesTagScope : undefined,
+    people, // fork: people-reports
+    peopleScope:
+      groupBy === 'Person' || groupBy === 'Family' ? peopleScope : undefined, // fork: people-reports
+    seriesPeopleScope:
+      mode === 'total' && (seriesBy === 'Person' || seriesBy === 'Family')
+        ? seriesPeopleScope
+        : undefined, // fork: people-reports
   });
 
   useEffect(() => {
@@ -561,8 +594,15 @@ function CustomReportInner({
     firstDayOfWeekIdx,
   ]);
 
+  const {
+    hasSeries,
+    mode: graphMode,
+    groupBy: graphGroupBy,
+    splitBy,
+  } = getSeriesGraphProps({ mode, groupBy, seriesBy });
+
   const getGraphData = useMemo(() => {
-    return createCustomSpreadsheet({
+    const props = {
       startDate,
       endDate,
       interval,
@@ -574,7 +614,6 @@ function CustomReportInner({
       showOffBudget,
       showHiddenCategories,
       showUncategorized,
-      trimIntervals,
       groupBy,
       balanceTypeOp,
       sortByOp,
@@ -582,7 +621,25 @@ function CustomReportInner({
       accounts,
       tags,
       tagScope,
+      people, // fork: people-reports
+      peopleScope, // fork: people-reports
+      showUnmatched,
       graphType,
+    };
+
+    if (hasSeries && seriesBy) {
+      return createSeriesSpreadsheet({
+        ...props,
+        seriesBy,
+        seriesTagScope,
+        seriesPeopleScope, // fork: people-reports
+        tagMatchMode,
+      });
+    }
+
+    return createCustomSpreadsheet({
+      ...props,
+      trimIntervals,
       firstDayOfWeekIdx,
       dateFormat,
     });
@@ -591,6 +648,11 @@ function CustomReportInner({
     endDate,
     interval,
     groupBy,
+    hasSeries,
+    seriesBy,
+    seriesTagScope,
+    seriesPeopleScope, // fork: people-reports
+    tagMatchMode,
     budgetType,
     balanceTypeOp,
     categories,
@@ -598,6 +660,8 @@ function CustomReportInner({
     accounts,
     tags,
     tagScope,
+    people, // fork: people-reports
+    peopleScope, // fork: people-reports
     conditions,
     conditionsOp,
     showEmpty,
@@ -606,6 +670,7 @@ function CustomReportInner({
     showUncategorized,
     trimIntervals,
     sortByOp,
+    showUnmatched,
     graphType,
     firstDayOfWeekIdx,
     dateFormat,
@@ -613,7 +678,10 @@ function CustomReportInner({
   const graphData = useReport('default', getGraphData);
   const groupedData = useReport('grouped', getGroupData);
 
-  const data = graphData ? { ...graphData, groupedData } : null;
+  // A series breaks each bar down, so the category groups don't apply
+  const data = graphData
+    ? { ...graphData, groupedData: hasSeries ? null : groupedData }
+    : null;
   const averageIntervalsCount = data?.filteredIntervalCount ?? intervals.length;
 
   const customReportItems: CustomReportEntity = {
@@ -626,6 +694,12 @@ function CustomReportInner({
     mode,
     groupBy,
     tagScope,
+    peopleScope, // fork: people-reports
+    seriesBy,
+    seriesTagScope,
+    seriesPeopleScope, // fork: people-reports
+    tagMatchMode,
+    showUnmatched,
     metadata,
     interval,
     balanceType,
@@ -654,6 +728,24 @@ function CustomReportInner({
       setViewLabelsPref(false);
     }
   }, [setViewLegendPref, setViewLabelsPref, mode, graphType]);
+
+  // A series only applies to total mode, must differ from the split, and
+  // isn't available for budgeted amounts. '' (not undefined) clears it, so the
+  // session report overrides the saved one.
+  useEffect(() => {
+    if (
+      seriesBy &&
+      (mode === 'time' || seriesBy === groupBy || balanceType === 'Budgeted')
+    ) {
+      setSessionReport('seriesBy', '');
+      setSeriesBy('');
+      // Without a series, total mode uses plain bars
+      if (mode === 'total' && graphType === 'StackedBarGraph') {
+        setSessionReport('graphType', 'BarGraph');
+        setGraphType('BarGraph');
+      }
+    }
+  }, [mode, groupBy, seriesBy, balanceType, graphType]);
 
   if (allIntervals.length === 0) {
     return null;
@@ -728,9 +820,7 @@ function CustomReportInner({
         return disabledLegendLabel(mode, graphType, 'disableLabel') || false;
       }
       default:
-        return (
-          (disabledList.modeGraphsMap.get(mode) || []).includes(type) || false
-        );
+        return disabledModeGraphs(mode, seriesBy).includes(type);
     }
   };
 
@@ -775,6 +865,12 @@ function CustomReportInner({
     setMode(input.mode);
     setGroupBy(input.groupBy);
     setTagScope(normalizeTagScope(input.tagScope));
+    setSeriesBy(input.seriesBy);
+    setSeriesTagScope(normalizeTagScope(input.seriesTagScope));
+    setPeopleScope(normalizePeopleScope(input.peopleScope)); // fork: people-reports
+    setSeriesPeopleScope(normalizePeopleScope(input.seriesPeopleScope)); // fork: people-reports
+    setTagMatchMode(input.tagMatchMode ?? 'combine');
+    setShowUnmatched(input.showUnmatched ?? true);
     setMetadata(input.metadata);
     setInterval(input.interval);
     setBalanceType(input.balanceType);
@@ -921,6 +1017,12 @@ function CustomReportInner({
             setGraphType={setGraphType}
             setGroupBy={setGroupBy}
             setTagScope={setTagScope}
+            setSeriesBy={setSeriesBy}
+            setSeriesTagScope={setSeriesTagScope}
+            setPeopleScope={setPeopleScope} // fork: people-reports
+            setSeriesPeopleScope={setSeriesPeopleScope} // fork: people-reports
+            setTagMatchMode={setTagMatchMode}
+            setShowUnmatched={setShowUnmatched}
             setInterval={setInterval}
             setBalanceType={setBalanceType}
             setSortBy={setSortBy}
@@ -1067,10 +1169,11 @@ function CustomReportInner({
                   <ChooseGraph
                     data={data}
                     filters={conditions}
-                    mode={mode}
+                    mode={graphMode}
                     graphType={graphType}
                     balanceType={balanceType}
-                    groupBy={groupBy}
+                    groupBy={graphGroupBy}
+                    splitBy={splitBy}
                     interval={interval}
                     setScrollWidth={setScrollWidth}
                     viewLabels={viewLabels}
@@ -1106,7 +1209,7 @@ function CustomReportInner({
                 {viewLegend && (
                   <ReportLegend
                     legend={data.legend}
-                    groupBy={groupBy}
+                    groupBy={graphGroupBy}
                     interval={interval}
                   />
                 )}

@@ -26,6 +26,8 @@ This project is a soft fork of actualbudget/actual ("the root project"). It cont
 
 - **People Tags** - Tag transactions with people using '@'. Useful for things like splitting a bill, tracking gift purchases, etc. When combined with tags, provides another lens through which to view and organize transactions. People can be grouped into families, and family tags can also be used in transactions. People and families are managed with a separate People page.
 
+- **Series Split Reports** - In addition to the split option in custom reports, you can organize by data series. Practically, this allows you group across two axes, much like a pivot table. This report type is useful for organizing spending by person/family, by tags or categories.
+
 ### Versioning
 
 This project attempts to be everything in the root project and then additional features. In terms of versioning, I adhere to the versions published in the root project. That is to say, if the root project releases 2.12.0, this project will merge all commits from its `master` branch into `fork/master` and tag this project with 2.12.0.0. If any changes are made in this project, the fourth number increments, e.g. 2.12.0.1. This follows for patch, minor, and major versions.

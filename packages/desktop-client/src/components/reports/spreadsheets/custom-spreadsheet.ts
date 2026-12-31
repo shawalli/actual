@@ -5,11 +5,13 @@ import type {
   balanceTypeOpType,
   CategoryEntity,
   CategoryGroupEntity,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
   DataEntity,
   GroupedEntity,
   IntervalEntity,
   PayeeEntity,
+  PersonEntity, // fork: people-reports
   RuleConditionEntity,
   sortByOpType,
   TagEntity,
@@ -28,12 +30,14 @@ import type { useSpreadsheet } from '#hooks/useSpreadsheet';
 
 import { calculateLegend } from './calculateLegend';
 import { countFilteredIntervals } from './countFilteredIntervals';
+import { getReportDimension, withoutUnmatched } from './dimensions'; // fork: people-reports
 import { fetchSpreadsheetQueryData } from './fetchSpreadsheetQueryData';
 import { filterEmptyRows } from './filterEmptyRows';
 import {
   filterHiddenItems,
   filterReportTransactions,
 } from './filterHiddenItems';
+import { groupQueryDataByDimension } from './peopleDimensions'; // fork: people-reports
 import { recalculate } from './recalculate';
 import { reportCategoryLists } from './reportCategoryLists';
 import { sortData } from './sortData';
@@ -64,6 +68,10 @@ export type createCustomSpreadsheetProps = {
   accounts?: AccountEntity[];
   tags?: TagEntity[];
   tagScope?: CustomReportTagScope;
+  people?: PersonEntity[]; // fork: people-reports
+  peopleScope?: CustomReportPeopleScope; // fork: people-reports
+  /** Whether rows without a match ("Untagged") are shown. Defaults to true. */
+  showUnmatched?: boolean;
   graphType?: string;
   firstDayOfWeekIdx?: SyncedPrefs['firstDayOfWeekIdx'];
   dateFormat?: SyncedPrefs['dateFormat'];
@@ -93,6 +101,9 @@ export function createCustomSpreadsheet({
   accounts = [],
   tags = [],
   tagScope,
+  people = [], // fork: people-reports
+  peopleScope, // fork: people-reports
+  showUnmatched = true,
   graphType,
   firstDayOfWeekIdx,
   dateFormat,
@@ -112,6 +123,19 @@ export function createCustomSpreadsheet({
     payees,
     accounts,
   );
+  // fork: people-reports. Person/Family splits group rows like tags do.
+  const peopleDimension =
+    groupBy === 'Person' || groupBy === 'Family'
+      ? getReportDimension(groupBy, {
+          categoryList,
+          categoryGroup,
+          payees,
+          accounts,
+          tags,
+          people,
+          peopleScope,
+        })
+      : null;
   const transactionConditions = conditions.filter(cond => !cond.customName);
   const hasDateFilter =
     ReportOptions.intervalMap.has(interval) &&
@@ -124,7 +148,8 @@ export function createCustomSpreadsheet({
   ) => {
     let groupByList = initialGroups;
     let scopeTagNames: string[] | undefined;
-    const hasGroups = groupBy === 'Tag' || groupByList.length > 0;
+    const hasGroups =
+      groupBy === 'Tag' || !!peopleDimension || groupByList.length > 0; // fork: people-reports
     const intervals =
       interval === 'Weekly'
         ? monthUtils.weekRangeInclusive(startDate, endDate, firstDayOfWeekIdx)
@@ -185,6 +210,7 @@ export function createCustomSpreadsheet({
       filters,
       budgetType,
       groupBy,
+      includeNotes: groupBy === 'Tag' || !!peopleDimension, // fork: people-reports
     }));
 
     if (groupBy === 'Tag') {
@@ -204,6 +230,32 @@ export function createCustomSpreadsheet({
           showUncategorized,
         ),
         tags: resolvedScope,
+        showEmpty,
+        showUntagged: showUnmatched,
+      });
+      assets = groupedQueryData.assets;
+      debts = groupedQueryData.debts;
+      groupByList = groupedQueryData.groups;
+    }
+
+    // fork: people-reports
+    if (peopleDimension) {
+      const groupedQueryData = groupQueryDataByDimension({
+        assets: filterReportTransactions(
+          assets,
+          showOffBudget,
+          showHiddenCategories,
+          showUncategorized,
+        ),
+        debts: filterReportTransactions(
+          debts,
+          showOffBudget,
+          showHiddenCategories,
+          showUncategorized,
+        ),
+        dimension: showUnmatched
+          ? peopleDimension
+          : withoutUnmatched(peopleDimension),
         showEmpty,
       });
       assets = groupedQueryData.assets;

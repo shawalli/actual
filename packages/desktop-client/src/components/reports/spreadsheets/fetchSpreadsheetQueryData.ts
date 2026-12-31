@@ -25,6 +25,7 @@ export async function fetchSpreadsheetQueryData({
   filters,
   budgetType,
   groupBy,
+  includeNotes,
 }: {
   balanceTypeOp: balanceTypeOpType | undefined;
   startDate: string;
@@ -38,6 +39,8 @@ export async function fetchSpreadsheetQueryData({
   filters: unknown[];
   budgetType?: SyncedPrefs['budgetType'];
   groupBy?: string;
+  /** Fetch transaction notes, for note-based dimensions such as Tag. */
+  includeNotes?: boolean;
 }): Promise<{ assets: QueryDataEntity[]; debts: QueryDataEntity[] }> {
   if (balanceTypeOp === 'totalBudgeted') {
     return fetchBudgetData({
@@ -62,6 +65,7 @@ export async function fetchSpreadsheetQueryData({
         conditionsOpKey,
         filters,
         groupBy,
+        includeNotes,
       ),
     ).then(({ data }) => data),
     aqlQuery(
@@ -73,6 +77,7 @@ export async function fetchSpreadsheetQueryData({
         conditionsOpKey,
         filters,
         groupBy,
+        includeNotes,
       ),
     ).then(({ data }) => data),
   ]);

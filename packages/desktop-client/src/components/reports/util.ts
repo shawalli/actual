@@ -3,8 +3,10 @@ import type { Query } from '@actual-app/core/shared/query';
 import type {
   AccountEntity,
   CategoryEntity,
+  CustomReportPeopleScope, // fork: people-reports
   CustomReportTagScope,
   PayeeEntity,
+  PersonEntity, // fork: people-reports
   RuleConditionEntity,
   TagEntity,
 } from '@actual-app/core/types/models';
@@ -51,13 +53,21 @@ export function calculateHasWarning(
     accounts,
     payees,
     tags = [],
+    people = [], // fork: people-reports
     tagScope,
+    seriesTagScope,
+    peopleScope, // fork: people-reports
+    seriesPeopleScope, // fork: people-reports
   }: {
     categories: CategoryEntity[];
     accounts: AccountEntity[];
     payees: PayeeEntity[];
     tags?: TagEntity[];
     tagScope?: CustomReportTagScope;
+    seriesTagScope?: CustomReportTagScope;
+    people?: PersonEntity[]; // fork: people-reports
+    peopleScope?: CustomReportPeopleScope; // fork: people-reports
+    seriesPeopleScope?: CustomReportPeopleScope; // fork: people-reports
   },
 ) {
   const categoryIds = new Set(categories.map(({ id }) => id));
@@ -65,11 +75,27 @@ export function calculateHasWarning(
   const accountIds = new Set(accounts.map(({ id }) => id));
   const tagIds = new Set(tags.filter(tag => !tag.hidden).map(({ id }) => id));
 
-  if (
-    tagScope?.mode === 'selected' &&
-    tagScope.tagIds.some(id => !tagIds.has(id))
-  ) {
-    return true;
+  for (const scope of [tagScope, seriesTagScope]) {
+    if (
+      scope?.mode === 'selected' &&
+      scope.tagIds.some(id => !tagIds.has(id))
+    ) {
+      return true;
+    }
+  }
+
+  // fork: people-reports
+  // A scoped person or family that no longer exists
+  const personIds = new Set(
+    people.filter(person => !person.hidden).map(({ id }) => id),
+  );
+  for (const scope of [peopleScope, seriesPeopleScope]) {
+    if (
+      scope?.mode === 'selected' &&
+      scope.personIds.some(id => !personIds.has(id))
+    ) {
+      return true;
+    }
   }
 
   if (!conditions) {

@@ -10,7 +10,11 @@ import { Text } from '@actual-app/components/text';
 import { theme } from '@actual-app/components/theme';
 import { View } from '@actual-app/components/view';
 import { send } from '@actual-app/core/platform/client/connection';
-import { isValidHandle } from '@actual-app/core/shared/people';
+import {
+  generateHandle,
+  isValidHandle,
+  normalizeHandle,
+} from '@actual-app/core/shared/people';
 import type { PersonEntity } from '@actual-app/core/types/models';
 
 import { PeopleMultiAutocomplete } from '#components/autocomplete/PeopleMultiAutocomplete';
@@ -85,7 +89,32 @@ export function FamilyReviewForm({
   const membersOk = newMembers.every(
     member => member.firstName.trim() || member.lastName.trim(),
   );
-  const canConvert = !!familyName.trim() && handleOk && membersOk;
+
+  // A new member's handle, typed or generated from the names, must be free. It
+  // can't match anyone else, the new family's handle, or another new member.
+  const takenHandles = new Set(
+    people
+      .filter(person => person.id !== row.id)
+      .map(person => normalizeHandle(person.handle)),
+  );
+  takenHandles.add(normalizeHandle(chosenHandle));
+  const memberHandleOf = (member: NewMember) =>
+    member.handle.trim().replace(/^@+/, '') ||
+    generateHandle(
+      member.firstName.trim(),
+      member.lastName.trim() || familyName.trim(),
+    );
+  const clashes = new Map<number, string>();
+  for (const member of newMembers) {
+    const handle = memberHandleOf(member);
+    if (!handle) continue;
+    if (takenHandles.has(normalizeHandle(handle))) {
+      clashes.set(member.key, handle);
+    }
+    takenHandles.add(normalizeHandle(handle));
+  }
+  const canConvert =
+    !!familyName.trim() && handleOk && membersOk && clashes.size === 0;
 
   const updateMember = (key: number, patch: Partial<NewMember>) =>
     setNewMembers(members =>
@@ -180,38 +209,44 @@ export function FamilyReviewForm({
           }}
         />
         {newMembers.map(member => (
-          <SpaceBetween
-            key={member.key}
-            gap={8}
-            style={{ alignItems: 'flex-end' }}
-          >
-            <LabeledInput
-              label={t('First name')}
-              value={member.firstName}
-              onChange={firstName => updateMember(member.key, { firstName })}
-            />
-            <LabeledInput
-              label={t('Last name')}
-              value={member.lastName}
-              placeholder={familyName}
-              onChange={lastName => updateMember(member.key, { lastName })}
-            />
-            <LabeledInput
-              label={t('Tag (optional)')}
-              value={member.handle}
-              onChange={handle => updateMember(member.key, { handle })}
-            />
-            <Button
-              variant="bare"
-              onPress={() =>
-                setNewMembers(members =>
-                  members.filter(m => m.key !== member.key),
-                )
-              }
-            >
-              <Trans>Remove</Trans>
-            </Button>
-          </SpaceBetween>
+          <View key={member.key} style={{ gap: 4 }}>
+            <SpaceBetween gap={8} style={{ alignItems: 'flex-end' }}>
+              <LabeledInput
+                label={t('First name')}
+                value={member.firstName}
+                onChange={firstName => updateMember(member.key, { firstName })}
+              />
+              <LabeledInput
+                label={t('Last name')}
+                value={member.lastName}
+                placeholder={familyName}
+                onChange={lastName => updateMember(member.key, { lastName })}
+              />
+              <LabeledInput
+                label={t('Tag (optional)')}
+                value={member.handle}
+                onChange={handle => updateMember(member.key, { handle })}
+              />
+              <Button
+                variant="bare"
+                onPress={() =>
+                  setNewMembers(members =>
+                    members.filter(m => m.key !== member.key),
+                  )
+                }
+              >
+                <Trans>Remove</Trans>
+              </Button>
+            </SpaceBetween>
+            {clashes.has(member.key) && (
+              <Text style={{ color: theme.errorText }}>
+                <Trans>
+                  @{{ handle: clashes.get(member.key) }} is already taken.
+                  Choose that person above, or enter a different handle.
+                </Trans>
+              </Text>
+            )}
+          </View>
         ))}
         <View style={{ alignItems: 'flex-start' }}>
           <Button

@@ -39,6 +39,9 @@ type ReportTableRowProps = {
   height?: number;
   colorized?: boolean;
   scopeTagNames?: string[];
+  /** Set for series reports, where each interval cell is a split item. */
+  splitBy?: string;
+  splitScopeTagNames?: string[];
 };
 
 const getAmountColor = (amount: number) => {
@@ -68,6 +71,8 @@ export const ReportTableRow = memo(
     interval,
     colorized,
     scopeTagNames,
+    splitBy,
+    splitScopeTagNames,
   }: ReportTableRowProps) => {
     const average =
       intervalsCount === 0
@@ -189,7 +194,8 @@ export const ReportTableRow = memo(
                         filters,
                         showHiddenCategories,
                         showOffBudget,
-                        type: 'time',
+                        // A series report spans the whole date range
+                        type: splitBy ? 'totals' : 'time',
                         startDate: intervalItem.intervalStartDate || '',
                         endDate: intervalItem.intervalEndDate || '',
                         field: drilldownField,
@@ -198,6 +204,16 @@ export const ReportTableRow = memo(
                         interval,
                         bucketTagNames: item.bucketTagNames,
                         scopeTagNames,
+                        split: splitBy
+                          ? {
+                              field: splitBy.toLowerCase(),
+                              id: intervalItem.splitId,
+                              uncategorizedId:
+                                intervalItem.splitUncategorizedId,
+                              bucketTagNames: intervalItem.splitBucketTagNames,
+                              scopeTagNames: splitScopeTagNames,
+                            }
+                          : undefined,
                       })
                     }
                     width="flex"

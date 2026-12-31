@@ -14,7 +14,7 @@ const tagCollator = new Intl.Collator('en', {
   sensitivity: 'variant',
 });
 
-function makeTagBucket(tags: TagEntity[]): UncategorizedEntity {
+export function makeTagBucket(tags: TagEntity[]): UncategorizedEntity {
   if (tags.length === 0) {
     return {
       id: UNTAGGED_BUCKET_ID,

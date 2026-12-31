@@ -8,7 +8,22 @@ import { requiredFields } from '#server/models';
 import { mutator } from '#server/mutators';
 import { undoable } from '#server/undo';
 import { q } from '#shared/query';
-import type { CustomReportData, CustomReportEntity } from '#types/models';
+import type {
+  CustomReportData,
+  CustomReportEntity,
+  CustomReportTagScope,
+} from '#types/models';
+
+function isValidTagScope(scope: CustomReportTagScope | undefined) {
+  return (
+    scope === undefined ||
+    (scope !== null &&
+      ['all', 'selected'].includes(scope.mode) &&
+      (scope.mode !== 'selected' ||
+        (Array.isArray(scope.tagIds) &&
+          scope.tagIds.every(id => typeof id === 'string'))))
+  );
+}
 
 export const reportModel = {
   validate(
@@ -29,23 +44,41 @@ export const reportModel = {
       throw new ValidationError('Budgeted reports cannot be split by tags.');
     }
 
-    const scope = report.tagScope;
-    if (
-      scope !== undefined &&
-      (scope === null ||
-        !['all', 'selected'].includes(scope.mode) ||
-        (scope.mode === 'selected' &&
-          (!Array.isArray(scope.tagIds) ||
-            scope.tagIds.some(id => typeof id !== 'string'))))
-    ) {
+    if (!isValidTagScope(report.tagScope)) {
       throw new ValidationError('Invalid report tag scope.');
+    }
+
+    if (!isValidTagScope(report.seriesTagScope)) {
+      throw new ValidationError('Invalid report series tag scope.');
+    }
+
+    if (
+      report.tagMatchMode !== undefined &&
+      !['combine', 'split'].includes(report.tagMatchMode)
+    ) {
+      throw new ValidationError(
+        'Invalid report tag match mode: ' + report.tagMatchMode,
+      );
+    }
+
+    if (report.seriesBy !== undefined) {
+      if (report.seriesBy === report.groupBy) {
+        throw new ValidationError('Report series must differ from the split.');
+      }
+
+      if (report.seriesBy === 'Tag' && report.balanceType === 'Budgeted') {
+        throw new ValidationError(
+          'Budgeted reports cannot be broken down by tags.',
+        );
+      }
     }
 
     return report;
   },
 
   toJS(row: CustomReportData): CustomReportEntity {
-    const { tagScope, ...metadata } = row.metadata ?? {};
+    const { tagScope, seriesBy, seriesTagScope, tagMatchMode, ...metadata } =
+      row.metadata ?? {};
 
     return {
       id: row.id,
@@ -57,6 +90,9 @@ export const reportModel = {
       mode: row.mode,
       groupBy: row.group_by,
       tagScope,
+      seriesBy,
+      seriesTagScope,
+      tagMatchMode,
       sortBy: row.sort_by,
       interval: row.interval,
       balanceType: row.balance_type,
@@ -97,7 +133,13 @@ export const reportModel = {
       graph_type: report.graphType,
       conditions: report.conditions,
       conditions_op: report.conditionsOp,
-      metadata: { ...report.metadata, tagScope: report.tagScope },
+      metadata: {
+        ...report.metadata,
+        tagScope: report.tagScope,
+        seriesBy: report.seriesBy,
+        seriesTagScope: report.seriesTagScope,
+        tagMatchMode: report.tagMatchMode,
+      },
     };
   },
 };

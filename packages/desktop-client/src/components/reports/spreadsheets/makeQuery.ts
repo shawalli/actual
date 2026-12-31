@@ -9,6 +9,7 @@ export function makeQuery(
   conditionsOpKey: string,
   filters: unknown[],
   groupBy?: string,
+  includeNotes = groupBy === 'Tag',
 ) {
   const intervalFilter = getReportQueryDateTransform(interval);
   const intervalGroup = { [intervalFilter]: '$date' };
@@ -51,7 +52,7 @@ export function makeQuery(
     { amount: { $sum: '$amount' } },
   ];
 
-  if (groupBy === 'Tag') {
+  if (includeNotes) {
     groupByFields.push('notes');
     selectedFields.push('notes');
   }

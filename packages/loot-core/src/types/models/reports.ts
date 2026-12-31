@@ -6,8 +6,18 @@ export type CustomReportTagScope =
 
 export type CustomReportMetadata = Record<string, unknown>;
 
+/**
+ * How a note-based dimension (such as Tag) assigns a transaction that matches
+ * several items: `combine` makes one bucket per combination ("#a + #b"),
+ * `split` divides the amount evenly across the matched items.
+ */
+export type CustomReportMatchMode = 'combine' | 'split';
+
 type CustomReportStoredMetadata = CustomReportMetadata & {
   tagScope?: CustomReportTagScope;
+  seriesBy?: string;
+  seriesTagScope?: CustomReportTagScope;
+  tagMatchMode?: CustomReportMatchMode;
 };
 
 export type CustomReportEntity = {
@@ -20,6 +30,17 @@ export type CustomReportEntity = {
   mode: string;
   groupBy: string;
   tagScope?: CustomReportTagScope;
+  /**
+   * Total mode only: a second dimension that breaks each Split item down.
+   * Uses the same keys as `groupBy` ('Category', 'Payee', 'Tag', ...).
+   * Undefined or '' means no series. '' is used to clear it, so that it
+   * overrides a saved value when merged.
+   */
+  seriesBy?: string;
+  /** Tag scope for the Series dimension when `seriesBy` is 'Tag'. */
+  seriesTagScope?: CustomReportTagScope;
+  /** How notes with several tags are counted. Defaults to 'combine'. */
+  tagMatchMode?: CustomReportMatchMode;
   interval: string;
   balanceType: string;
   sortBy?: sortByOpType;
@@ -100,6 +121,14 @@ export type DataEntity = {
   totalTotals: number;
   totalBudgeted: number;
   scopeTagNames?: string[];
+  /**
+   * Set when the report has a Series. Then `intervalData` has one row per
+   * Split item (instead of per interval), `data` and `legend` hold the Series
+   * items, and this is the Split dimension.
+   */
+  splitBy?: string;
+  /** Tag scope of the Split dimension, for drill-down when `splitBy` is 'Tag'. */
+  splitScopeTagNames?: string[];
 };
 
 export type LegendEntity = {
@@ -122,6 +151,10 @@ export type IntervalEntity = {
   netDebts: number;
   totalTotals: number;
   totalBudgeted: number;
+  /** Series reports: the Split item this row belongs to. */
+  splitId?: string;
+  splitUncategorizedId?: 'off_budget' | 'transfer' | 'other' | 'all';
+  splitBucketTagNames?: string[];
 };
 
 export type GroupedEntity = {

@@ -2,7 +2,7 @@
 import * as dateFns from 'date-fns';
 
 import { logger } from '#platform/server/log';
-import { handleKey, handlesFor } from '#server/people/people-index'; // fork: people-tags
+import { handleKey, handlesFor } from '#server/people/people-index'; // fork: people
 import {
   addDays,
   isAfter,
@@ -12,7 +12,7 @@ import {
   subDays,
   yearFromDate,
 } from '#shared/months';
-import { findPeopleInText } from '#shared/people'; // fork: people-tags
+import { findPeopleInText } from '#shared/people'; // fork: people
 import {
   FIELD_TYPES,
   getApproxNumberThreshold,
@@ -115,8 +115,8 @@ export const CONDITION_TYPES = {
       'notOneOf',
       'hasTags',
       'hasAnyTag',
-      'hasPeople', // fork: people-tags
-      'hasFamilies', // fork: people-tags
+      'hasPeople', // fork: people
+      'hasFamilies', // fork: people
     ],
     nullable: true,
     parse(op, value, fieldName) {
@@ -124,7 +124,7 @@ export const CONDITION_TYPES = {
         return null;
       }
 
-      // fork: people-tags. Ids of people or families, like `oneOf` payees
+      // fork: people. Ids of people or families, like `oneOf` payees
       if (op === 'hasPeople' || op === 'hasFamilies') {
         assert(
           Array.isArray(value) &&
@@ -412,7 +412,7 @@ export class Condition {
         });
       }
 
-      // fork: people-tags. Every selected item must be mentioned, through
+      // fork: people. Every selected item must be mentioned, through
       // any of its handles (a family also counts its members' handles).
       case 'hasPeople':
       case 'hasFamilies': {

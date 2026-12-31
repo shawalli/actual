@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -63,11 +63,11 @@ export function PersonReviewForm({ row }: { row: PersonEntity }) {
 
       <View style={{ gap: 4 }}>
         <Text style={{ fontSize: 12, color: theme.tableTextLight }}>
-          <Trans>Want a different tag? Rename it separately:</Trans>
+          <Trans>Want a different handle? Rename it separately:</Trans>
         </Text>
         <SpaceBetween gap={10} style={{ alignItems: 'flex-end' }}>
           <LabeledInput
-            label={t('New tag')}
+            label={t('New handle')}
             value={newHandle}
             onChange={setNewHandle}
             placeholder={`@${row.handle}`}

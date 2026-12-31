@@ -19,7 +19,7 @@ import {
   addNotification,
 } from './notifications/notificationsSlice';
 import { payeeQueries } from './payees';
-import { peopleQueries } from './people'; // fork: people-tags
+import { peopleQueries } from './people'; // fork: people
 import { loadPrefs } from './prefs/prefsSlice';
 import type { AppStore } from './redux/store';
 import { dashboardQueries, reportQueries } from './reports';
@@ -115,7 +115,7 @@ export function handleGlobalEvents(store: AppStore, queryClient: QueryClient) {
       );
     }
 
-    // fork: people-tags
+    // fork: people
     if (tables.includes('people') || tables.includes('people_family_members')) {
       promises.push(
         queryClient.invalidateQueries({

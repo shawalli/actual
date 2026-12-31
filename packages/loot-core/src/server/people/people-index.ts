@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // A synchronous id -> handles lookup for the `hasPeople` / `hasFamilies`
 // rule ops. Rule evaluation and `conditionsToAQL` are synchronous, so the

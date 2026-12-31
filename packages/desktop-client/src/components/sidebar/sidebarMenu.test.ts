@@ -15,7 +15,7 @@ describe('parseSidebarMenuItems', () => {
       { id: 'schedules', hidden: false },
       { id: 'payees', hidden: true },
       { id: 'tags', hidden: true },
-      { id: 'people', hidden: true }, // fork: people-tags
+      { id: 'people', hidden: true }, // fork: people
       { id: 'rules', hidden: true },
       { id: 'bank-sync', hidden: true },
     ]);
@@ -34,7 +34,7 @@ describe('parseSidebarMenuItems', () => {
       { id: 'reports', hidden: false },
       { id: 'schedules', hidden: true },
       { id: 'tags', hidden: true },
-      { id: 'people', hidden: true }, // fork: people-tags
+      { id: 'people', hidden: true }, // fork: people
       { id: 'rules', hidden: false },
       { id: 'bank-sync', hidden: true },
     ];
@@ -72,7 +72,7 @@ describe('parseSidebarMenuItems', () => {
       'budget',
       'payees',
       'tags',
-      'people', // fork: people-tags
+      'people', // fork: people
       'rules',
       'bank-sync',
     ]);
@@ -144,7 +144,7 @@ describe('isSettingsSectionOnMobile', () => {
   it('leaves schedules out of the mobile settings menu', () => {
     expect(isSettingsSectionOnMobile('schedules')).toBe(false);
     expect(isSettingsSectionOnMobile('tags')).toBe(true);
-    expect(isSettingsSectionOnMobile('people')).toBe(true); // fork: people-tags
+    expect(isSettingsSectionOnMobile('people')).toBe(true); // fork: people
     expect(isSettingsSectionOnMobile('payees')).toBe(true);
     expect(isSettingsSectionOnMobile('bank-sync')).toBe(true);
   });

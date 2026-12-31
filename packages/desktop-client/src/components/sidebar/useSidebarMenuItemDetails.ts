@@ -6,7 +6,7 @@ import {
   SvgReports,
   SvgTag,
   SvgTuning,
-  SvgUser, // fork: people-tags
+  SvgUser, // fork: people
   SvgUserGroup,
   SvgWallet,
 } from '@actual-app/components/icons/v1';
@@ -33,7 +33,7 @@ export function useSidebarMenuItemDetails(): Record<
     schedules: { title: t('Schedules'), Icon: SvgCalendar3 },
     payees: { title: t('Payees'), Icon: SvgUserGroup },
     tags: { title: t('Tags'), Icon: SvgTag },
-    people: { title: t('People'), Icon: SvgUser }, // fork: people-tags
+    people: { title: t('People'), Icon: SvgUser }, // fork: people
     rules: { title: t('Rules'), Icon: SvgTuning },
     'bank-sync': { title: t('Bank Sync'), Icon: SvgLibrary },
   };

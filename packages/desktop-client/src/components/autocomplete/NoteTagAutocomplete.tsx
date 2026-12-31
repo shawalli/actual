@@ -19,7 +19,7 @@ import { useDispatch } from '#redux';
 import {
   isPersonQuery,
   NotePersonAutocomplete,
-} from './NotePersonAutocomplete'; // fork: people-tags
+} from './NotePersonAutocomplete'; // fork: people
 
 type NoteTagAutocompleteProps = {
   inputRef: RefObject<HTMLInputElement | null>;
@@ -108,7 +108,7 @@ export function NoteTagAutocomplete({ inputRef }: NoteTagAutocompleteProps) {
     },
   });
 
-  // fork: people-tags
+  // fork: people
   if (isPersonQuery(currentWord)) {
     return <NotePersonAutocomplete inputRef={inputRef} />;
   }

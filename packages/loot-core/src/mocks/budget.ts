@@ -19,9 +19,9 @@ import type {
 } from '#types/models';
 
 import {
-  demoPeopleTransactions, // fork: people-tags
-  insertDemoPeople, // fork: people-tags
-  withDemoPeople, // fork: people-tags
+  demoPeopleTransactions, // fork: people
+  insertDemoPeople, // fork: people
+  withDemoPeople, // fork: people
 } from './people-demo';
 import { random } from './random';
 
@@ -121,7 +121,7 @@ function getTagNotes(
     tags.push('#splurge');
   }
 
-  return withDemoPeople(tags.join(' '), payeeName, amount); // fork: people-tags
+  return withDemoPeople(tags.join(' '), payeeName, amount); // fork: people
 }
 
 function getChildTagNotes(categoryName: string, amount: number): string {
@@ -384,7 +384,7 @@ async function fillPrimaryChecking(
     }
   }
 
-  // fork: people-tags
+  // fork: people
   transactions.push(
     ...demoPeopleTransactions({
       accountId: account.id,
@@ -894,7 +894,7 @@ export async function createTestBudget(handlers: Handlers) {
     }),
   );
 
-  // fork: people-tags
+  // fork: people
   // Outside the batch above: a family looks up its members in the database,
   // so the people have to be written before it's created.
   await runMutator(() => insertDemoPeople(handlers));

@@ -37,8 +37,8 @@ const TYPE_INFO = {
       'notOneOf',
       'hasTags',
       'hasAnyTag',
-      'hasPeople', // fork: people-tags
-      'hasFamilies', // fork: people-tags
+      'hasPeople', // fork: people
+      'hasFamilies', // fork: people
       'isSet',
       'isNotSet',
     ],
@@ -69,8 +69,8 @@ const FIELD_INFO = {
     disallowedOps: new Set([
       'hasTags',
       'hasAnyTag',
-      'hasPeople', // fork: people-tags
-      'hasFamilies', // fork: people-tags
+      'hasPeople', // fork: people
+      'hasFamilies', // fork: people
       'isSet',
       'isNotSet',
     ]),
@@ -81,7 +81,7 @@ const FIELD_INFO = {
   },
   payee_name: {
     type: 'string',
-    disallowedOps: new Set(['hasPeople', 'hasFamilies']), // fork: people-tags
+    disallowedOps: new Set(['hasPeople', 'hasFamilies']), // fork: people
   },
   date: { type: 'date' },
   notes: {
@@ -115,8 +115,8 @@ const FIELD_INFO = {
       'doesNotContain',
       'hasTags',
       'hasAnyTag',
-      'hasPeople', // fork: people-tags
-      'hasFamilies', // fork: people-tags
+      'hasPeople', // fork: people
+      'hasFamilies', // fork: people
     ]),
   },
 } as const satisfies FieldInfoConstraint;

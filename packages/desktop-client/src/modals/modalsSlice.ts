@@ -656,7 +656,7 @@ export type Modal =
         onConfirm: () => void;
       };
     }
-  // fork: people-tags
+  // fork: people
   | {
       name: 'people-add-to-family';
       options: {
@@ -668,7 +668,7 @@ export type Modal =
         onRemove?: (personId: string) => void;
       };
     }
-  // fork: people-tags
+  // fork: people
   | {
       name: 'people-rename-confirm';
       options: {

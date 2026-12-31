@@ -1,6 +1,6 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
-// Handlers for people-tags (`@handle`) and families. People and families
+// Handlers for people (`@handle`) and families. People and families
 // share the `people` table, so one case-insensitive handle namespace covers
 // both. Structure follows `server/tags/app.ts`.
 import { createApp } from '#server/app';

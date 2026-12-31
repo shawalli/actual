@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
@@ -31,36 +31,36 @@ test.describe('People pane', () => {
       await expect(page.getByText('No people')).toBeVisible();
     });
 
-    test('adds a person with a generated tag', async () => {
+    test('adds a person with a generated handle', async () => {
       await peoplePage.addPerson({ first: 'Mary Ann', last: "O'Brien" });
 
       const row = peoplePage.row('mary-ann-obrien');
       await expect(row).toHaveCount(1);
       await expect(row.getByTestId('first')).toHaveText('Mary Ann');
       await expect(row.getByTestId('last')).toHaveText("O'Brien");
-      await expect(row.getByTestId('tag')).toHaveText('@mary-ann-obrien');
+      await expect(row.getByTestId('handle')).toHaveText('@mary-ann-obrien');
     });
 
-    test('previews the generated tag while typing', async () => {
+    test('previews the generated handle while typing', async () => {
       await peoplePage.openPersonForm();
       await peoplePage.form.getByLabel('First name').fill('Jane');
       await peoplePage.form.getByLabel('Last name').fill('Smith');
       await expect(
-        peoplePage.form.getByLabel('Tag', { exact: true }),
+        peoplePage.form.getByLabel('Handle', { exact: true }),
       ).toHaveAttribute('placeholder', '@jane-smith');
     });
 
-    test('accepts a custom tag, including periods', async () => {
+    test('accepts a custom handle, including periods', async () => {
       await peoplePage.addPerson({
         first: 'Jane',
         last: 'Smith',
         handle: 'j.smith',
       });
 
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@j.smith');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@j.smith');
     });
 
-    test('rejects a duplicate tag whatever its casing', async () => {
+    test('rejects a duplicate handle whatever its casing', async () => {
       await peoplePage.addPerson({ first: 'Jane', last: 'Smith' });
 
       await peoplePage.openPersonForm();
@@ -72,47 +72,49 @@ test.describe('People pane', () => {
       await expect(peoplePage.form.getByTestId('add-button')).toBeDisabled();
 
       await peoplePage.form
-        .getByLabel('Tag', { exact: true })
+        .getByLabel('Handle', { exact: true })
         .fill('JANE-Smith');
       await expect(peoplePage.form.getByTestId('add-button')).toBeDisabled();
     });
 
-    test('rejects an invalid tag', async () => {
+    test('rejects an invalid handle', async () => {
       await peoplePage.openPersonForm();
       await peoplePage.form.getByLabel('First name').fill('Jane');
       await peoplePage.form
-        .getByLabel('Tag', { exact: true })
+        .getByLabel('Handle', { exact: true })
         .fill('not valid!');
       await expect(
-        page.getByText('Tags can use letters, numbers, hyphens and periods.'),
+        page.getByText(
+          'Handles can use letters, numbers, hyphens and periods.',
+        ),
       ).toBeVisible();
       await expect(peoplePage.form.getByTestId('add-button')).toBeDisabled();
     });
 
-    test('renaming a tag no note uses applies without a confirmation', async () => {
+    test('renaming a handle no note uses applies without a confirmation', async () => {
       await peoplePage.addPerson({ first: 'Jane', last: 'Smith' });
 
-      await peoplePage.setTag('Jane', 'janey');
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+      await peoplePage.setHandle('Jane', 'janey');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 
-    test('resets a custom tag back to the generated one', async () => {
+    test('resets a custom handle back to the generated one', async () => {
       await peoplePage.addPerson({
         first: 'Jane',
         last: 'Smith',
         handle: 'janey',
       });
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
 
       await peoplePage
         .row('Jane')
-        .getByRole('button', { name: 'Reset tag to @jane-smith' })
+        .getByRole('button', { name: 'Reset handle to @jane-smith' })
         .click();
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-smith');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-smith');
     });
 
-    test('changing the name regenerates a generated tag, not a custom one', async () => {
+    test('changing the name regenerates a generated handle, not a custom one', async () => {
       await peoplePage.addPerson({ first: 'Jane', last: 'Smith' });
       await peoplePage.addPerson({
         first: 'Joe',
@@ -124,16 +126,16 @@ test.describe('People pane', () => {
       await jane.getByTestId('last').click();
       await jane.getByTestId('last').getByRole('textbox').fill('Jones');
       await page.keyboard.press('Enter');
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-jones');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-jones');
 
       const joe = peoplePage.row('Joe');
       await joe.getByTestId('last').click();
       await joe.getByTestId('last').getByRole('textbox').fill('Jones');
       await page.keyboard.press('Enter');
-      await expect(peoplePage.tagCell('Joe')).toHaveText('@joe');
+      await expect(peoplePage.handleCell('Joe')).toHaveText('@joe');
     });
 
-    test('filters the list by name, tag and description', async () => {
+    test('filters the list by name, handle and description', async () => {
       await peoplePage.addPerson({ first: 'Jane', last: 'Smith' });
       await peoplePage.addPerson({
         first: 'Dave',
@@ -191,7 +193,7 @@ test.describe('People pane', () => {
       await peoplePage.addPerson({ first: 'Joe', last: 'Smith' });
     });
 
-    test('adds a family with members and a generated tag', async () => {
+    test('adds a family with members and a generated handle', async () => {
       await peoplePage.addFamily({
         name: 'Smith',
         members: ['@jane-smith', '@joe-smith'],
@@ -199,7 +201,7 @@ test.describe('People pane', () => {
 
       const row = peoplePage.row('smith-family');
       await expect(row).toHaveCount(1);
-      await expect(row.getByTestId('tag')).toHaveText('@smith-family');
+      await expect(row.getByTestId('handle')).toHaveText('@smith-family');
       await expect(row).toContainText('Jane Smith, Joe Smith');
     });
 
@@ -242,14 +244,14 @@ test.describe('People pane', () => {
       ).toHaveCount(0);
     });
 
-    test('offers free tags when a second family has the same name', async () => {
+    test('offers free handles when a second family has the same name', async () => {
       await peoplePage.addFamily({ name: 'Smith' });
 
       await peoplePage.openFamilyForm();
       await peoplePage.form.getByLabel('Family name').fill('Smith');
       await expect(
         page.getByText(
-          '@smith-family is already taken. Pick another tag or type one.',
+          '@smith-family is already taken. Pick another handle or type one.',
         ),
       ).toBeVisible();
       await expect(peoplePage.form.getByTestId('add-button')).toBeDisabled();
@@ -258,17 +260,19 @@ test.describe('People pane', () => {
       await peoplePage.form.getByTestId('add-button').click();
       await peoplePage.closeForm();
 
-      await expect(peoplePage.tagCell('smith-family-2')).toHaveText(
+      await expect(peoplePage.handleCell('smith-family-2')).toHaveText(
         '@smith-family-2',
       );
     });
 
-    test('families and people share one tag namespace', async () => {
+    test('families and people share one handle namespace', async () => {
       await peoplePage.addPerson({ first: 'Smiths', handle: 'smiths' });
 
       await peoplePage.openFamilyForm();
       await peoplePage.form.getByLabel('Family name').fill('Smiths');
-      await peoplePage.form.getByLabel('Tag', { exact: true }).fill('smiths');
+      await peoplePage.form
+        .getByLabel('Handle', { exact: true })
+        .fill('smiths');
       await expect(page.getByText('@smiths is already taken.')).toBeVisible();
       await expect(peoplePage.form.getByTestId('add-button')).toBeDisabled();
     });

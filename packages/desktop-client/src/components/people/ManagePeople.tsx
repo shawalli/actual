@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React, { useEffect, useMemo, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 
@@ -38,14 +38,14 @@ const PERSON_FIELDS = [
   'select',
   'first',
   'last',
-  'tag',
+  'handle',
   'color',
   'description',
 ];
 const FAMILY_FIELDS = [
   'select',
   'last',
-  'tag',
+  'handle',
   'members',
   'color',
   'description',
@@ -155,7 +155,7 @@ export function ManagePeople() {
           activeTab === 'review' ? undefined : (
             <SelectedPeopleButton
               kind={kind}
-              onRename={id => tableNavigator.onEdit(id, 'tag')}
+              onRename={id => tableNavigator.onEdit(id, 'handle')}
             />
           )
         }

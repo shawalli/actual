@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import type { RefObject } from 'react';
 
 import { Button } from '@actual-app/components/button';

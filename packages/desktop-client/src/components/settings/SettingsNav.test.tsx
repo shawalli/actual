@@ -52,7 +52,7 @@ describe('SettingsNav', () => {
       '/settings/general',
       '/settings/payees',
       '/settings/tags',
-      '/settings/people', // fork: people-tags
+      '/settings/people', // fork: people
       '/settings/rules',
       '/settings/bank-sync',
       '/settings/advanced',
@@ -75,7 +75,7 @@ describe('SettingsNav', () => {
       '/settings/general',
       '/settings/schedules',
       '/settings/tags',
-      '/settings/people', // fork: people-tags
+      '/settings/people', // fork: people
       '/settings/rules',
       '/settings/bank-sync',
       '/settings/advanced',

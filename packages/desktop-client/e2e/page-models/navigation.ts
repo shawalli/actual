@@ -4,7 +4,7 @@ import { AccountPage } from './account-page';
 import { BankSyncPage } from './bank-sync-page';
 import { BudgetPage } from './budget-page';
 import { PayeesPage } from './payees-page';
-import { PeoplePage } from './people-page'; // fork: people-tags
+import { PeoplePage } from './people-page'; // fork: people
 import { ReportsPage } from './reports-page';
 import { RulesPage } from './rules-page';
 import { SchedulesPage } from './schedules-page';
@@ -114,7 +114,7 @@ export class Navigation {
     return new PayeesPage(this.page);
   }
 
-  // fork: people-tags
+  // fork: people
   async goToPeoplePage() {
     const settingsPage = await this.goToSettingsPage();
     await settingsPage.goToSection('People');

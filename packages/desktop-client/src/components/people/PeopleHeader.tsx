@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -28,7 +28,7 @@ export function PeopleHeader({ kind }: { kind: 'person' | 'family' }) {
       ) : (
         <Cell value={t('Family')} width={160} />
       )}
-      <Cell value={t('Tag')} width={150} />
+      <Cell value={t('Handle')} width={150} />
       <Cell value="" width={55} />
       {kind === 'person' && <Cell value={t('Family')} width={130} />}
       {kind === 'family' && <Cell value={t('Members')} width={200} />}

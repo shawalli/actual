@@ -1,6 +1,6 @@
 // fork: people-reports (fork-only file)
 //
-// Person and Family dimensions for custom reports, built on the people-tags
+// Person and Family dimensions for custom reports, built on the people
 // feature. `dimensions.ts` registers them next to the stock dimensions, so
 // they work as a Split or a Series. This file imports only types from there,
 // which avoids an import cycle.

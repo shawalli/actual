@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // Raw-SQL access to the fork-only `people` and `people_family_members`
 // tables (created by `ensureForkSchema`). Kept out of `db/index.ts` so that
@@ -87,7 +87,7 @@ export function deleteFamilyMember(member: Pick<DbFamilyMember, 'id'>) {
 
 /**
  * Transactions whose notes may mention a person. Callers still have to
- * check the notes with the people-tag grammar.
+ * check the notes with the person handle grammar.
  */
 export function findPeopleNotes() {
   return all<{ id: DbTransaction['id']; notes: string }>(

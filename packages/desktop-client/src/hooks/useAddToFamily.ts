@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { pushModal } from '#modals/modalsSlice';
 import { useDispatch } from '#redux';
 

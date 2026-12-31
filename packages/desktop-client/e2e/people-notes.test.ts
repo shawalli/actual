@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
 // Notes that mention people. Deliberately separate from transactions.test.ts:
 // these only cover `@handle` chips, never `#tags`.
@@ -10,7 +10,7 @@ import { ConfigurationPage } from './page-models/configuration-page';
 import { Navigation } from './page-models/navigation';
 import type { PeoplePage } from './page-models/people-page';
 
-test.describe('People tags in notes', () => {
+test.describe('People in notes', () => {
   let page: Page;
   let navigation: Navigation;
   let accountPage: AccountPage;
@@ -246,7 +246,7 @@ test.describe('People tags in notes', () => {
     });
   });
 
-  test('renaming a tag rewrites the notes that mention it, and can be undone', async () => {
+  test('renaming a handle rewrites the notes that mention it, and can be undone', async () => {
     await accountPage.createSingleTransaction({
       payee: 'Zeta Market',
       notes: 'lunch with @jane-smith ok',
@@ -261,9 +261,9 @@ test.describe('People tags in notes', () => {
     });
 
     peoplePage = await navigation.goToPeoplePage();
-    await peoplePage.setTag('Jane', 'janey');
+    await peoplePage.setHandle('Jane', 'janey');
     await peoplePage.confirmRename(2);
-    await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+    await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
 
     accountPage = await navigation.goToAccountPage('Ally Savings');
     const rows = accountPage.transactionTableRow;
@@ -290,12 +290,12 @@ test.describe('People tags in notes', () => {
     });
 
     peoplePage = await navigation.goToPeoplePage();
-    await peoplePage.setTag('Jane', 'janey');
+    await peoplePage.setHandle('Jane', 'janey');
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Cancel' })
       .click();
-    await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-smith');
+    await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-smith');
 
     accountPage = await navigation.goToAccountPage('Ally Savings');
     await expect(accountPage.getNthTransaction(0).notes).toHaveText(

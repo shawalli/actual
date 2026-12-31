@@ -1,6 +1,6 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 //
-// Seeds the demo budget with people-tags in notes, so the legacy review can be
+// Seeds the demo budget with people handles in notes, so the legacy review can be
 // tried out without typing notes by hand. It's called from one place in
 // `budget.ts` (`getTagNotes`), and it's stateless: whether a transaction gets a
 // handle comes from a hash of its details, never from `random()`. Calling
@@ -39,7 +39,7 @@ function hash(value: string): number {
 }
 
 /**
- * Appends a demo people-tag to `notes` for some transactions. Returns `notes`
+ * Appends a demo person handle to `notes` for some transactions. Returns `notes`
  * unchanged for the rest, and always under Playwright.
  */
 export function withDemoPeople(

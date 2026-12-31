@@ -29,7 +29,7 @@ export function updateFilterReducer<T extends RuleConditionEntity>(
       const type = FIELD_TYPES.get(state.field);
       let value = state.value;
 
-      // fork: people-tags
+      // fork: people
       // hasPeople and hasFamilies hold an array of ids and the other notes ops
       // hold text, so the value can't carry over into, out of or between them.
       const isPeopleOp = (op: unknown) =>

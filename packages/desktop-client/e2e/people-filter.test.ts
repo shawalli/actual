@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import type { Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
@@ -213,9 +213,9 @@ test.describe('People filters', () => {
       await expectPayees(['Joe', 'Family']);
     });
 
-    test('a saved person filter survives a tag rename', async () => {
+    test('a saved person filter survives a handle rename', async () => {
       const peoplePage = await navigation.goToPeoplePage();
-      await peoplePage.setTag('Dave', 'davey');
+      await peoplePage.setHandle('Dave', 'davey');
       await peoplePage.confirmRename(1);
 
       accountPage = await navigation.goToAccountPage('Ally Savings');

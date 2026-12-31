@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useTranslation } from 'react-i18next';
 
 import { send } from '@actual-app/core/platform/client/connection';
@@ -65,7 +65,7 @@ export function useRenamePersonMutation() {
   return usePeopleMutation(
     ({ id, handle }: Pick<PersonEntity, 'id' | 'handle'>) =>
       send('people-rename', { id, handle }),
-    t('There was an error renaming that tag. Please try again.'),
+    t('There was an error renaming that handle. Please try again.'),
   );
 }
 

@@ -34,7 +34,7 @@ import type { TableHandleRef } from '#components/table';
 import { isValidBoundaryDrop } from '#hooks/useDragDrop';
 import type { DropPosition } from '#hooks/useDragDrop';
 import { useNavigate } from '#hooks/useNavigate';
-import { usePeopleByHandle } from '#hooks/usePeople'; // fork: people-tags
+import { usePeopleByHandle } from '#hooks/usePeople'; // fork: people
 import { useSyncedPref } from '#hooks/useSyncedPref';
 import { pushModal } from '#modals/modalsSlice';
 import { addNotification } from '#notifications/notificationsSlice';
@@ -376,12 +376,12 @@ export function TransactionList({
     [dispatch],
   );
 
-  // fork: people-tags
+  // fork: people
   const findPerson = usePeopleByHandle();
 
   const onNotesTagClick = useCallback(
     (tag: string) => {
-      // fork: people-tags
+      // fork: people
       // `@handle` chips arrive here too. A person filters by their id, a
       // family by its id; a handle with no row has nothing to filter on.
       if (tag.startsWith('@')) {
@@ -403,7 +403,7 @@ export function TransactionList({
         type: 'string',
       });
     },
-    [onApplyFilter, findPerson], // fork: people-tags
+    [onApplyFilter, findPerson], // fork: people
   );
 
   const onReorder = useCallback(

@@ -391,7 +391,7 @@ describe('updateFilterReducer', () => {
     });
   });
 
-  // fork: people-tags
+  // fork: people
   describe('people ops', () => {
     it('starts hasPeople with an empty list of ids', () => {
       const result = updateFilterReducer(

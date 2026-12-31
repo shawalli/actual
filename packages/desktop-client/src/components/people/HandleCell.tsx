@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React from 'react';
 import type { KeyboardEvent } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ type HandleCellProps = {
 };
 
 /**
- * The Tag column. While the handle isn't custom it shows the generated handle
+ * The Handle column. While the handle isn't custom it shows the generated handle
  * muted; typing a handle makes it custom, and Reset renames it back.
  */
 export function HandleCell({
@@ -54,9 +54,9 @@ export function HandleCell({
     <>
       <InputCell
         width={150}
-        name="tag"
+        name="handle"
         textAlign="flex"
-        exposed={focusedField === 'tag'}
+        exposed={focusedField === 'handle'}
         onExpose={name => onEdit(person.id, name)}
         value={`@${person.handle}`}
         valueStyle={{
@@ -75,7 +75,7 @@ export function HandleCell({
           <Button
             variant="bare"
             style={{ fontSize: 12 }}
-            aria-label={t('Reset tag to @{{handle}}', {
+            aria-label={t('Reset handle to @{{handle}}', {
               handle: generatedHandle,
             })}
             onPress={() => onRename(generatedHandle)}

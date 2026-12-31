@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import { useMemo } from 'react';
 
 import { normalizeHandle } from '@actual-app/core/shared/people';

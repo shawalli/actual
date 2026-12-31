@@ -1,4 +1,4 @@
-// fork: people-tags (fork-only file)
+// fork: people (fork-only file)
 import React from 'react';
 import { MemoryRouter } from 'react-router';
 
@@ -100,7 +100,7 @@ describe('ManagePeople', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Families' }));
     expect(screen.getAllByText('@smiths').length).toBeGreaterThan(0);
     expect(
-      screen.getByRole('button', { name: 'Reset tag to @smiths-family' }),
+      screen.getByRole('button', { name: 'Reset handle to @smiths-family' }),
     ).toBeInTheDocument();
   });
 
@@ -137,7 +137,7 @@ describe('ManagePeople', () => {
     );
     await userEvent.type(screen.getByLabelText('First name'), 'Joe');
     await userEvent.type(screen.getByLabelText('Last name'), 'Smith');
-    expect(screen.getByLabelText('Tag')).toHaveAttribute(
+    expect(screen.getByLabelText('Handle')).toHaveAttribute(
       'placeholder',
       '@joe-smith',
     );
@@ -255,7 +255,7 @@ describe('bulk actions', () => {
     await userEvent.click(screen.getAllByTestId('select')[0]);
     await userEvent.click(screen.getByRole('button', { name: '3 People' }));
     expect(
-      screen.queryByRole('button', { name: /^Rename tag/ }),
+      screen.queryByRole('button', { name: /^Rename handle/ }),
     ).not.toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
@@ -263,7 +263,7 @@ describe('bulk actions', () => {
     await userEvent.click(rowSelect(0));
     await userEvent.click(screen.getByRole('button', { name: '1 People' }));
     expect(
-      screen.getByRole('button', { name: /^Rename tag/ }),
+      screen.getByRole('button', { name: /^Rename handle/ }),
     ).toBeInTheDocument();
   });
 

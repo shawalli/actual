@@ -91,3 +91,31 @@ export function usePersonCSS(opts?: { ellipsis?: boolean }) {
     [findPerson, opts],
   );
 }
+
+type PersonPillStyle = {
+  color: string;
+  backgroundColor: string;
+  backgroundColorHovered: string;
+  isHidden: boolean;
+};
+
+/**
+ * Returns a getter for what a person chip looks like (its plain colors, and
+ * whether the person is hidden, which draws it faded), for callers that build
+ * styles around the chip rather than use the chip class itself.
+ */
+export function usePersonPillStyle() {
+  const findPerson = usePeopleByHandle();
+
+  return (handle: string): PersonPillStyle => {
+    const person = findPerson(handle);
+    const { color, backgroundColor, backgroundColorHovered } =
+      getPersonCSSColors(person?.color);
+    return {
+      color,
+      backgroundColor,
+      backgroundColorHovered,
+      isHidden: Boolean(person?.hidden),
+    };
+  };
+}

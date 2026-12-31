@@ -91,6 +91,10 @@ export function NotesTagFormatter({
               <DesktopPersonNotes
                 key={index}
                 onPress={onNotesTagClick}
+                onRemove={
+                  onNotesChange &&
+                  (() => onNotesChange(removeTagFromNotes(notes, segment)))
+                }
                 content={segment.content}
                 handle={segment.handle}
                 separator={separator}

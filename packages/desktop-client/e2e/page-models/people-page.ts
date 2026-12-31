@@ -62,7 +62,7 @@ export class PeoplePage {
     return this.rows.filter({ hasText: text });
   }
 
-  tagCell(text: string | RegExp) {
+  handleCell(text: string | RegExp) {
     return this.row(text).getByTestId('handle');
   }
 
@@ -132,9 +132,9 @@ export class PeoplePage {
   }
 
   /** Types a new handle into a row's handle cell and presses Enter. */
-  async setTag(text: string | RegExp, handle: string) {
-    await this.tagCell(text).click();
-    const input = this.tagCell(text).getByRole('textbox');
+  async setHandle(text: string | RegExp, handle: string) {
+    await this.handleCell(text).click();
+    const input = this.handleCell(text).getByRole('textbox');
     await input.fill(handle);
     await input.press('Enter');
   }

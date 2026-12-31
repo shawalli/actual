@@ -261,9 +261,9 @@ test.describe('People in notes', () => {
     });
 
     peoplePage = await navigation.goToPeoplePage();
-    await peoplePage.setTag('Jane', 'janey');
+    await peoplePage.setHandle('Jane', 'janey');
     await peoplePage.confirmRename(2);
-    await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+    await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
 
     accountPage = await navigation.goToAccountPage('Ally Savings');
     const rows = accountPage.transactionTableRow;
@@ -290,12 +290,12 @@ test.describe('People in notes', () => {
     });
 
     peoplePage = await navigation.goToPeoplePage();
-    await peoplePage.setTag('Jane', 'janey');
+    await peoplePage.setHandle('Jane', 'janey');
     await page
       .getByRole('dialog')
       .getByRole('button', { name: 'Cancel' })
       .click();
-    await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-smith');
+    await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-smith');
 
     accountPage = await navigation.goToAccountPage('Ally Savings');
     await expect(accountPage.getNthTransaction(0).notes).toHaveText(

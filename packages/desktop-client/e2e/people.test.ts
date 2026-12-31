@@ -57,7 +57,7 @@ test.describe('People pane', () => {
         handle: 'j.smith',
       });
 
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@j.smith');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@j.smith');
     });
 
     test('rejects a duplicate handle whatever its casing', async () => {
@@ -94,8 +94,8 @@ test.describe('People pane', () => {
     test('renaming a handle no note uses applies without a confirmation', async () => {
       await peoplePage.addPerson({ first: 'Jane', last: 'Smith' });
 
-      await peoplePage.setTag('Jane', 'janey');
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+      await peoplePage.setHandle('Jane', 'janey');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
       await expect(page.getByRole('dialog')).toHaveCount(0);
     });
 
@@ -105,13 +105,13 @@ test.describe('People pane', () => {
         last: 'Smith',
         handle: 'janey',
       });
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@janey');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@janey');
 
       await peoplePage
         .row('Jane')
         .getByRole('button', { name: 'Reset handle to @jane-smith' })
         .click();
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-smith');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-smith');
     });
 
     test('changing the name regenerates a generated handle, not a custom one', async () => {
@@ -126,13 +126,13 @@ test.describe('People pane', () => {
       await jane.getByTestId('last').click();
       await jane.getByTestId('last').getByRole('textbox').fill('Jones');
       await page.keyboard.press('Enter');
-      await expect(peoplePage.tagCell('Jane')).toHaveText('@jane-jones');
+      await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-jones');
 
       const joe = peoplePage.row('Joe');
       await joe.getByTestId('last').click();
       await joe.getByTestId('last').getByRole('textbox').fill('Jones');
       await page.keyboard.press('Enter');
-      await expect(peoplePage.tagCell('Joe')).toHaveText('@joe');
+      await expect(peoplePage.handleCell('Joe')).toHaveText('@joe');
     });
 
     test('filters the list by name, handle and description', async () => {
@@ -260,7 +260,7 @@ test.describe('People pane', () => {
       await peoplePage.form.getByTestId('add-button').click();
       await peoplePage.closeForm();
 
-      await expect(peoplePage.tagCell('smith-family-2')).toHaveText(
+      await expect(peoplePage.handleCell('smith-family-2')).toHaveText(
         '@smith-family-2',
       );
     });

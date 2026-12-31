@@ -215,7 +215,7 @@ test.describe('People filters', () => {
 
     test('a saved person filter survives a handle rename', async () => {
       const peoplePage = await navigation.goToPeoplePage();
-      await peoplePage.setTag('Dave', 'davey');
+      await peoplePage.setHandle('Dave', 'davey');
       await peoplePage.confirmRename(1);
 
       accountPage = await navigation.goToAccountPage('Ally Savings');

@@ -4,6 +4,7 @@ import { AccountPage } from './account-page';
 import { BankSyncPage } from './bank-sync-page';
 import { BudgetPage } from './budget-page';
 import { PayeesPage } from './payees-page';
+import { PeoplePage } from './people-page'; // fork: people-tags
 import { ReportsPage } from './reports-page';
 import { RulesPage } from './rules-page';
 import { SchedulesPage } from './schedules-page';
@@ -111,6 +112,16 @@ export class Navigation {
     await settingsPage.goToSection('Payees');
 
     return new PayeesPage(this.page);
+  }
+
+  // fork: people-tags
+  async goToPeoplePage() {
+    const settingsPage = await this.goToSettingsPage();
+    await settingsPage.goToSection('People');
+
+    const peoplePage = new PeoplePage(this.page);
+    await peoplePage.waitFor();
+    return peoplePage;
   }
 
   async goToBankSyncPage() {

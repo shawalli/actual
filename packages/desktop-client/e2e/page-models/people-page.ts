@@ -158,6 +158,29 @@ export class PeoplePage {
       .click();
   }
 
+  /** The `@handle` in the "Who is @handle ?" heading of the review card. */
+  get reviewedHandle() {
+    return this.page.getByText(/^@[\w.-]+$/).first();
+  }
+
+  /** Opens the Review tab on the first handle waiting for review. */
+  async openReview() {
+    await this.reviewTab.click();
+    await this.reviewedHandle.waitFor();
+  }
+
+  /** Skips ahead until the review card shows `@handle`. */
+  async reviewHandle(handle: string) {
+    const skip = this.page.getByRole('button', { name: 'Skip for now' });
+    for (let i = 0; i < 20; i++) {
+      const shown = await this.reviewedHandle.textContent();
+      if (shown === `@${handle}`) return;
+      await skip.click();
+      await expect(this.reviewedHandle).not.toHaveText(shown ?? '');
+    }
+    throw new Error(`@${handle} is not up for review`);
+  }
+
   async discoverPeople() {
     await this.page.getByRole('button', { name: 'Menu', exact: true }).click();
     await this.page

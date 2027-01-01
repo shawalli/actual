@@ -201,11 +201,17 @@ test.describe('People filters', () => {
         .getByRole('button', { name: 'Jane Smith, Joe Smith' })
         .click();
       // A selected member is a chip; pressing it removes the member
-      await page
-        .getByRole('dialog')
-        .getByRole('button', { name: '@jane-smith' })
-        .click();
-      await page.keyboard.press('Escape');
+      const membersDialog = page.getByRole('dialog');
+      await membersDialog.getByRole('button', { name: '@jane-smith' }).click();
+      // Removing the chip can leave focus outside the popover, where Escape
+      // does nothing, so refocus it and keep pressing until it is closed
+      await expect(async () => {
+        if (await membersDialog.count()) {
+          await membersDialog.getByRole('combobox').first().focus();
+        }
+        await page.keyboard.press('Escape');
+        await expect(membersDialog).toHaveCount(0, { timeout: 1000 });
+      }).toPass();
 
       accountPage = await navigation.goToAccountPage('Ally Savings');
       filter = new PeopleFilter(page, accountPage);

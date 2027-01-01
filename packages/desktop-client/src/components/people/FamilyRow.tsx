@@ -42,21 +42,16 @@ export const FamilyRow = memo(
     const colorButtonRef = useRef(null);
     useProperFocus(colorButtonRef, focusedField === 'color');
     const { mutate: updatePerson } = useUpdatePersonMutation();
-    const { rename, confirmThen } = useRenamePersonWithPreview();
+    const { rename } = useRenamePersonWithPreview();
     const { onShowActivity } = usePersonRowMenu(family, triggerRef, onEdit);
 
     const generatedHandle = generateFamilyHandle(family.lastName ?? '');
 
+    // A name change never touches the handle or the notes; only editing
+    // the handle itself does.
     const onUpdateName = (value: string) => {
-      const lastName = value.trim();
-      if ((family.lastName ?? '') === lastName) return;
-      const apply = () => updatePerson({ id: family.id, lastName: value });
-      const newHandle = generateFamilyHandle(lastName);
-      if (!family.handleCustom && newHandle && newHandle !== family.handle) {
-        void confirmThen(family, newHandle, apply);
-      } else {
-        apply();
-      }
+      if ((family.lastName ?? '') === value.trim()) return;
+      updatePerson({ id: family.id, lastName: value });
     };
 
     return (

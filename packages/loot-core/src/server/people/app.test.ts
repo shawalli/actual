@@ -392,7 +392,7 @@ describe('people app', () => {
   });
 
   describe('people-update', () => {
-    it('regenerates a generated handle and rewrites notes', async () => {
+    it('keeps a generated handle and the notes when the name changes', async () => {
       const { id } = await handlers['people-create']({
         firstName: 'Jane',
         lastName: 'Smith',
@@ -404,11 +404,11 @@ describe('people app', () => {
       expect(await getRow(id)).toEqual(
         expect.objectContaining({
           last_name: 'Doe',
-          handle: 'jane-doe',
-          handle_custom: 0,
+          handle: 'jane-smith',
+          handle_custom: 1,
         }),
       );
-      expect(await getNotes(transaction)).toBe('with @jane-doe');
+      expect(await getNotes(transaction)).toBe('with @jane-smith');
     });
 
     it('keeps a custom handle when the name changes', async () => {
@@ -427,7 +427,7 @@ describe('people app', () => {
       expect(await getNotes(transaction)).toBe('with @janie');
     });
 
-    it('regenerates a family handle from the family name', async () => {
+    it('keeps a family handle when the family name changes', async () => {
       const family = await handlers['people-create']({
         kind: 'family',
         lastName: 'Smith',
@@ -435,22 +435,7 @@ describe('people app', () => {
 
       await handlers['people-update']({ id: family.id, lastName: 'Jones' });
 
-      expect((await getRow(family.id))?.handle).toBe('jones-family');
-    });
-
-    it('rejects a name whose generated handle is taken', async () => {
-      await handlers['people-create']({ firstName: 'Jane', lastName: 'Doe' });
-      const { id } = await handlers['people-create']({
-        firstName: 'Jane',
-        lastName: 'Smith',
-      });
-
-      await expect(
-        handlers['people-update']({ id, lastName: 'Doe' }),
-      ).rejects.toThrow(DUPLICATE_HANDLE);
-      expect(await getRow(id)).toEqual(
-        expect.objectContaining({ last_name: 'Smith', handle: 'jane-smith' }),
-      );
+      expect((await getRow(family.id))?.handle).toBe('smith-family');
     });
 
     it('updates color, description and hidden without a rename', async () => {
@@ -1117,7 +1102,7 @@ describe('people app', () => {
       );
     });
 
-    it('a resolved generated handle follows later name changes', async () => {
+    it('a resolved generated handle ignores later name changes', async () => {
       const transaction = await insertTransaction('lunch @joe-smith');
       const [found] = await handlers['people-discover']();
 
@@ -1130,8 +1115,8 @@ describe('people app', () => {
       expect((await getRow(found.id))?.handle_custom).toBe(0);
 
       await handlers['people-update']({ id: found.id, firstName: 'Joseph' });
-      expect((await getRow(found.id))?.handle).toBe('joseph-smith');
-      expect(await getNotes(transaction)).toBe('lunch @joseph-smith');
+      expect((await getRow(found.id))?.handle).toBe('joe-smith');
+      expect(await getNotes(transaction)).toBe('lunch @joe-smith');
     });
 
     it('resolves a family and the existing people picked as members', async () => {

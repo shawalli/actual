@@ -46,7 +46,7 @@ export const PersonRow = memo(
     const colorButtonRef = useRef(null);
     useProperFocus(colorButtonRef, focusedField === 'color');
     const { mutate: updatePerson } = useUpdatePersonMutation();
-    const { rename, confirmThen } = useRenamePersonWithPreview();
+    const { rename } = useRenamePersonWithPreview();
     const { onShowActivity } = usePersonRowMenu(person, triggerRef, onEdit);
 
     const generatedHandle = generateHandle(
@@ -54,22 +54,11 @@ export const PersonRow = memo(
       person.lastName ?? '',
     );
 
-    // A name change regenerates the handle while it isn't custom, which
-    // rewrites notes, so ask first when that touches any.
+    // A name change never touches the handle or the notes; only editing
+    // the handle itself does.
     const onUpdateName = (field: 'firstName' | 'lastName', value: string) => {
-      const next = {
-        firstName: person.firstName ?? '',
-        lastName: person.lastName ?? '',
-        [field]: value.trim(),
-      };
-      if ((person[field] ?? '') === next[field]) return;
-      const apply = () => updatePerson({ id: person.id, [field]: value });
-      const newHandle = generateHandle(next.firstName, next.lastName);
-      if (!person.handleCustom && newHandle && newHandle !== person.handle) {
-        void confirmThen(person, newHandle, apply);
-      } else {
-        apply();
-      }
+      if ((person[field] ?? '') === value.trim()) return;
+      updatePerson({ id: person.id, [field]: value });
     };
 
     const nameCell = (field: 'firstName' | 'lastName', name: string) => (

@@ -238,14 +238,10 @@ type UpdatePersonInput = Pick<PersonEntity, 'id'> &
   > & { hidden?: boolean; legacy?: boolean };
 
 /**
- * Updates names, color, description, hidden or legacy. While the handle
- * is still the generated one, a name change regenerates it and rewrites the
- * notes. Use `people-rename` to set a custom handle.
- *
- * Resolving a legacy row as a person (`legacy: false` on a row marked
- * `legacy`) keeps its handle even when names are set in the same call: the
- * handle came from the notes, so it's only renamed when the user asks. Use
- * `people-convert-to-family` to resolve a legacy row as a family.
+ * Updates names, color, description, hidden or legacy. It never changes the
+ * handle or rewrites notes, not even for a name change: use `people-rename`
+ * for that. Use `people-convert-to-family` to resolve a legacy row as a
+ * family.
  */
 async function updatePerson({
   id,
@@ -282,36 +278,24 @@ async function updatePerson({
   if (legacy !== undefined) {
     fields.legacy = legacy ? 1 : 0;
   }
-  const resolvingLegacy = !!existing.legacy && fields.legacy === 0;
-
   const namesChanged =
     ('first_name' in fields && fields.first_name !== existing.first_name) ||
     ('last_name' in fields && fields.last_name !== existing.last_name);
 
-  let newHandle: string | null = null;
-  const generated = defaultHandle(
-    kind,
-    'first_name' in fields ? fields.first_name : existing.first_name,
-    'last_name' in fields ? fields.last_name : existing.last_name,
-  );
-  if (resolvingLegacy && namesChanged) {
+  // A name change never touches the handle or the notes. It only updates
+  // whether the handle still matches the one the names would generate.
+  if (namesChanged) {
+    const generated = defaultHandle(
+      kind,
+      'first_name' in fields ? fields.first_name : existing.first_name,
+      'last_name' in fields ? fields.last_name : existing.last_name,
+    );
     fields.handle_custom = existing.handle === generated ? 0 : 1;
-  } else if (namesChanged && !existing.handle_custom) {
-    // A name with nothing usable keeps the current handle
-    if (generated && generated !== existing.handle) {
-      assertUniqueHandle(active, generated, id);
-      newHandle = generated;
-    }
   }
 
-  await batchMessages(async () => {
-    if (Object.keys(fields).length > 0) {
-      await peopleDb.updatePerson({ id, ...fields });
-    }
-    if (newHandle) {
-      await rewriteHandle(existing, newHandle, 0);
-    }
-  });
+  if (Object.keys(fields).length > 0) {
+    await peopleDb.updatePerson({ id, ...fields });
+  }
 
   return id;
 }

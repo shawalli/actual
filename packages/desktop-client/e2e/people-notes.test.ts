@@ -277,10 +277,23 @@ test.describe('People in notes', () => {
       rows.filter({ hasText: 'Zeta Target' }).getByTestId('notes'),
     ).toHaveText('unrelated @dave ok');
 
+    // Undo takes the app back to the page where the rename was made, so the
+    // account page is replaced by the People page, either before or after the
+    // notes revert. Wait for that page, then check the notes from scratch.
     await page.keyboard.press('ControlOrMeta+z');
+    await expect(peoplePage.handleCell('Jane')).toHaveText('@jane-smith');
+
+    accountPage = await navigation.goToAccountPage('Ally Savings');
     await expect(
-      rows.filter({ hasText: 'Zeta Market' }).getByTestId('notes'),
+      accountPage.transactionTableRow
+        .filter({ hasText: 'Zeta Market' })
+        .getByTestId('notes'),
     ).toHaveText('lunch with @jane-smith ok');
+    await expect(
+      accountPage.transactionTableRow
+        .filter({ hasText: 'Zeta Costco' })
+        .getByTestId('notes'),
+    ).toHaveText('gas for @JANE-SMITH #car');
   });
 
   test('cancelling the rename confirmation leaves the notes alone', async () => {
